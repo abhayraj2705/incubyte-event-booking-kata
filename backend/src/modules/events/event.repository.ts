@@ -34,9 +34,10 @@ export interface EventSearchCriteria {
 export interface EventRepository {
   /** Throws DuplicateEventCodeError if the code is already used. */
   create(event: NewEvent): Promise<Event>;
-  /** Events starting strictly after `now`, soonest first. */
-  findUpcoming(now: Date): Promise<Event[]>;
-  /** Upcoming events (after `now`) matching every given criterion, soonest first. */
+  /**
+   * Events starting strictly after `now` that match every given criterion, soonest
+   * first. An event starting exactly at `now` has already started and is excluded.
+   */
   search(criteria: EventSearchCriteria, now: Date): Promise<Event[]>;
   /** Returns null if no event has this id. Throws DuplicateEventCodeError on a code clash. */
   update(id: string, changes: EventChanges): Promise<Event | null>;
@@ -67,12 +68,6 @@ export class MongoEventRepository implements EventRepository {
     } catch (error) {
       throw translateDuplicateKey(error);
     }
-  }
-
-  async findUpcoming(now: Date): Promise<Event[]> {
-    // $gt (not $gte): an event starting exactly now has already started.
-    const docs = await EventModel.find({ dateTime: { $gt: now } }).sort({ dateTime: 1, eventCode: 1 });
-    return docs.map(toEvent);
   }
 
   async search(criteria: EventSearchCriteria, now: Date): Promise<Event[]> {

@@ -67,7 +67,7 @@ export class EventsService {
 
   /** Events that have not started yet, soonest first. Time comes from the injected clock. */
   listUpcoming(): Promise<Event[]> {
-    return this.events.findUpcoming(this.clock.now());
+    return this.search({});
   }
 }
 
