@@ -50,3 +50,8 @@ export class BadRequestError extends AppError {
 export class NotFoundError extends AppError {
   readonly httpStatus = 404;
 }
+
+/** A valid request that breaks a business rule, e.g. booking a sold-out event (400). */
+export class BusinessRuleError extends AppError {
+  readonly httpStatus = 400;
+}
