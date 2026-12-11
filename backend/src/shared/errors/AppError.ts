@@ -40,3 +40,13 @@ export class UnauthorizedError extends AppError {
 export class ForbiddenError extends AppError {
   readonly httpStatus = 403;
 }
+
+/** The request is malformed in a way that has its own error code (400). */
+export class BadRequestError extends AppError {
+  readonly httpStatus = 400;
+}
+
+/** The requested resource does not exist (404). */
+export class NotFoundError extends AppError {
+  readonly httpStatus = 404;
+}

@@ -1,8 +1,13 @@
 import type { Clock } from "../../shared/clock.js";
-import { ConflictError } from "../../shared/errors/AppError.js";
+import { ConflictError, NotFoundError } from "../../shared/errors/AppError.js";
 import { toCents } from "../../shared/money.js";
-import { DuplicateEventCodeError, type Event, type EventRepository } from "./event.repository.js";
-import type { CreateEventInput } from "./events.schemas.js";
+import {
+  DuplicateEventCodeError,
+  type Event,
+  type EventChanges,
+  type EventRepository,
+} from "./event.repository.js";
+import type { CreateEventInput, UpdateEventInput } from "./events.schemas.js";
 
 /** Event management use cases. */
 export class EventsService {
@@ -25,10 +30,36 @@ export class EventsService {
     }
   }
 
+  /**
+   * Updates an event's details. Changing the code to another event's code is a
+   * conflict; keeping its own code is fine, because the unique index only
+   * clashes with *other* documents.
+   */
+  async update(id: string, input: UpdateEventInput): Promise<Event> {
+    const { ticketPrice, ...rest } = input;
+    const changes: EventChanges = ticketPrice === undefined ? rest : { ...rest, ticketPriceCents: toCents(ticketPrice) };
+    try {
+      const updated = await this.events.update(id, changes);
+      if (!updated) throw eventNotFound(id);
+      return updated;
+    } catch (error) {
+      if (error instanceof DuplicateEventCodeError) throw duplicateCode(input.eventCode ?? "");
+      throw error;
+    }
+  }
+
+  async delete(id: string): Promise<void> {
+    if (!(await this.events.delete(id))) throw eventNotFound(id);
+  }
+
   /** Events that have not started yet, soonest first. Time comes from the injected clock. */
   listUpcoming(): Promise<Event[]> {
     return this.events.findUpcoming(this.clock.now());
   }
+}
+
+function eventNotFound(id: string): NotFoundError {
+  return new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${id}`);
 }
 
 function duplicateCode(eventCode: string): ConflictError {

@@ -25,3 +25,16 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/**
+ * Partial update of an event's details. seatsAvailable is deliberately not
+ * accepted (strict mode rejects it): seats only change through bookings,
+ * cancellations and the add-seats endpoint, so they always stay consistent.
+ */
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .strict()
+  .refine((changes) => Object.keys(changes).length > 0, "Provide at least one field to update");
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

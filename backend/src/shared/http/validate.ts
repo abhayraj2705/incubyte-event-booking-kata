@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import type { ZodType, z } from "zod";
-import { ValidationError } from "../errors/AppError.js";
+import { BadRequestError, ValidationError } from "../errors/AppError.js";
 
 /**
  * Validates `data` against a zod schema and returns the parsed (normalised) value,
@@ -25,4 +25,21 @@ export function validateBody(schema: ZodType): RequestHandler {
     req.body = parseOrThrow(schema, req.body);
     next();
   };
+}
+
+/**
+ * Rejects route ids that are not valid MongoDB ObjectIds with 400 INVALID_ID,
+ * so a malformed URL never reaches the database or causes a 500.
+ */
+export function validateIdParam(param = "id"): RequestHandler {
+  return (req, _res, next) => {
+    if (!isObjectId(req.params[param])) {
+      throw new BadRequestError("INVALID_ID", `"${req.params[param]}" is not a valid id`);
+    }
+    next();
+  };
+}
+
+function isObjectId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 }

@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { fromCents } from "../../shared/money.js";
 import type { Event } from "./event.repository.js";
-import type { CreateEventInput } from "./events.schemas.js";
+import type { CreateEventInput, UpdateEventInput } from "./events.schemas.js";
 import type { EventsService } from "./events.service.js";
 
 /** Shape of an event in API responses: prices in currency units, dates as ISO strings. */
@@ -24,6 +24,16 @@ export class EventsController {
   create: RequestHandler = async (req, res) => {
     const event = await this.events.create(req.body as CreateEventInput);
     res.status(201).json(toEventResponse(event));
+  };
+
+  update: RequestHandler<{ id: string }> = async (req, res) => {
+    const event = await this.events.update(req.params.id, req.body as UpdateEventInput);
+    res.status(200).json(toEventResponse(event));
+  };
+
+  delete: RequestHandler<{ id: string }> = async (req, res) => {
+    await this.events.delete(req.params.id);
+    res.status(204).end();
   };
 
   listUpcoming: RequestHandler = async (_req, res) => {
