@@ -78,3 +78,17 @@ export function placeBooking(input: {
     status: "confirmed",
   };
 }
+
+/** The parts of a booking the cancellation rules need. */
+export interface CancellableBooking {
+  userId: string;
+  status: BookingStatus;
+}
+
+// Stub: not implemented yet (see tests/unit/booking.cancel.test.ts).
+export function assertCancellable(
+  _booking: CancellableBooking,
+  _requesterId: string,
+  _eventStart: Date,
+  _now: Date,
+): void {}
