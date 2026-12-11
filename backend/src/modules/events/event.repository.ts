@@ -58,7 +58,8 @@ export interface EventRepository {
 /** Raised when the unique event-code index rejects a write. */
 export class DuplicateEventCodeError extends Error {}
 
-function toEvent(doc: EventDocument): Event {
+/** Maps a stored event document to the application's Event. */
+export function toEvent(doc: EventDocument): Event {
   return {
     id: doc.id as string,
     eventCode: doc.eventCode,

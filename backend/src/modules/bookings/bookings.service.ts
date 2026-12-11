@@ -3,7 +3,7 @@ import { BusinessRuleError, NotFoundError } from "../../shared/errors/AppError.j
 import type { TransactionRunner } from "../../shared/transaction.js";
 import type { EventRepository } from "../events/event.repository.js";
 import { assertCanReserve, placeBooking } from "./booking.domain.js";
-import type { Booking, BookingRepository } from "./booking.repository.js";
+import type { Booking, BookingRepository, BookingWithEvent } from "./booking.repository.js";
 import { TicketCount } from "./ticketCount.js";
 
 /** Booking use cases: orchestrates the pure booking rules and persistence. */
@@ -40,5 +40,10 @@ export class BookingsService {
 
       return this.bookings.create(placeBooking({ event: reserved, userId, tickets, now }), session);
     });
+  }
+
+  /** The user's own bookings with their events, newest first. */
+  listForUser(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookings.findByUserWithEvents(userId);
   }
 }

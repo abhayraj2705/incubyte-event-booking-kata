@@ -1,6 +1,8 @@
 import { Types, type HydratedDocument } from "mongoose";
 import type { BookingStatus, NewBooking } from "./booking.domain.js";
 import type { TransactionSession } from "../../shared/transaction.js";
+import { EventModel } from "../events/event.model.js";
+import { toEvent, type Event } from "../events/event.repository.js";
 import { BookingModel, type BookingRecord } from "./booking.model.js";
 
 /** A stored booking as the application sees it. */
@@ -14,9 +16,16 @@ export interface Booking {
   status: BookingStatus;
 }
 
+/** A booking together with its event (null if the event no longer exists). */
+export interface BookingWithEvent extends Booking {
+  event: Event | null;
+}
+
 /** Persistence port for bookings; services depend on this, not on Mongoose. */
 export interface BookingRepository {
   create(booking: NewBooking, session?: TransactionSession): Promise<Booking>;
+  /** All of a user's bookings with their events, newest first. */
+  findByUserWithEvents(userId: string): Promise<BookingWithEvent[]>;
 }
 
 function toBooking(doc: HydratedDocument<BookingRecord>): Booking {
@@ -40,5 +49,17 @@ export class MongoBookingRepository implements BookingRepository {
       { session: session ?? null },
     );
     return toBooking(doc!);
+  }
+
+  async findByUserWithEvents(userId: string): Promise<BookingWithEvent[]> {
+    const docs = await BookingModel.find({ user: new Types.ObjectId(userId) }).sort({ bookedAt: -1, _id: -1 });
+    const bookings = docs.map(toBooking);
+
+    // One query for all the events, instead of one per booking.
+    const eventIds = [...new Set(bookings.map((booking) => booking.eventId))];
+    const events = await EventModel.find({ _id: { $in: eventIds } });
+    const eventsById = new Map(events.map((event) => [event.id as string, toEvent(event)]));
+
+    return bookings.map((booking) => ({ ...booking, event: eventsById.get(booking.eventId) ?? null }));
   }
 }

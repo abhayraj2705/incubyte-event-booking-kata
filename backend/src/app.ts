@@ -9,7 +9,7 @@ import { JwtTokenIssuer } from "./modules/auth/tokenIssuer.js";
 import { MongoUserRepository } from "./modules/auth/user.repository.js";
 import { MongoBookingRepository } from "./modules/bookings/booking.repository.js";
 import { BookingsController } from "./modules/bookings/bookings.controller.js";
-import { eventBookingRoutes } from "./modules/bookings/bookings.routes.js";
+import { bookingsRoutes, eventBookingRoutes } from "./modules/bookings/bookings.routes.js";
 import { BookingsService } from "./modules/bookings/bookings.service.js";
 import { MongoEventRepository } from "./modules/events/event.repository.js";
 import { EventsController } from "./modules/events/events.controller.js";
@@ -51,6 +51,7 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
     new MongoTransactionRunner(),
     deps.clock,
   );
+  const bookingsController = new BookingsController(bookingsService);
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));
@@ -61,7 +62,8 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
   });
   app.use("/api/auth", authRoutes(new AuthController(authService)));
   app.use("/api/events", eventsRoutes(new EventsController(eventsService), tokens));
-  app.use("/api/events", eventBookingRoutes(new BookingsController(bookingsService), tokens));
+  app.use("/api/events", eventBookingRoutes(bookingsController, tokens));
+  app.use("/api/bookings", bookingsRoutes(bookingsController, tokens));
 
   app.use(errorHandler);
   return app;

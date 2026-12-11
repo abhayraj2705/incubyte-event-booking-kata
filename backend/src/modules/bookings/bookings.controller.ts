@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { fromCents } from "../../shared/money.js";
-import type { Booking } from "./booking.repository.js";
+import { toEventResponse } from "../events/events.controller.js";
+import type { Booking, BookingWithEvent } from "./booking.repository.js";
 import type { BookingsService } from "./bookings.service.js";
 
 /** Shape of a booking in API responses: total in currency units, dates as ISO strings. */
@@ -15,6 +16,11 @@ export function toBookingResponse(booking: Booking) {
   };
 }
 
+/** A booking with its event, as shown on the "My Bookings" page. */
+export function toBookingWithEventResponse(booking: BookingWithEvent) {
+  return { ...toBookingResponse(booking), event: booking.event ? toEventResponse(booking.event) : null };
+}
+
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
@@ -23,5 +29,10 @@ export class BookingsController {
     const tickets: unknown = (req.body as { tickets?: unknown } | undefined)?.tickets;
     const booking = await this.bookings.book(req.auth!.userId, req.params.id, tickets);
     res.status(201).json(toBookingResponse(booking));
+  };
+
+  listMine: RequestHandler = async (req, res) => {
+    const bookings = await this.bookings.listForUser(req.auth!.userId);
+    res.status(200).json(bookings.map(toBookingWithEventResponse));
   };
 }
