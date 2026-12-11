@@ -2,7 +2,7 @@ import type { Clock } from "../../shared/clock.js";
 import { BusinessRuleError, NotFoundError } from "../../shared/errors/AppError.js";
 import type { TransactionRunner } from "../../shared/transaction.js";
 import type { EventRepository } from "../events/event.repository.js";
-import { assertCanReserve, placeBooking } from "./booking.domain.js";
+import { assertCancellable, assertCanReserve, placeBooking } from "./booking.domain.js";
 import type { Booking, BookingRepository, BookingWithEvent } from "./booking.repository.js";
 import { TicketCount } from "./ticketCount.js";
 
@@ -40,6 +40,20 @@ export class BookingsService {
 
       return this.bookings.create(placeBooking({ event: reserved, userId, tickets, now }), session);
     });
+  }
+
+  /** Cancels a booking and returns its tickets to the event. */
+  async cancel(userId: string, bookingId: string): Promise<Booking> {
+    const now = this.clock.now();
+    const booking = await this.bookings.findById(bookingId);
+    if (!booking) throw new NotFoundError("BOOKING_NOT_FOUND", `No booking found with id ${bookingId}`);
+    const event = await this.events.findById(booking.eventId);
+    if (!event) throw new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${booking.eventId}`);
+    assertCancellable(booking, userId, event.dateTime, now);
+
+    const cancelled = await this.bookings.markCancelled(bookingId, now);
+    await this.events.releaseSeats(booking.eventId, booking.tickets);
+    return cancelled!;
   }
 
   /** The user's own bookings with their events, newest first. */

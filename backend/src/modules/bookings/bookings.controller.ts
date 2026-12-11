@@ -13,6 +13,7 @@ export function toBookingResponse(booking: Booking) {
     totalPrice: fromCents(booking.totalPriceCents),
     bookedAt: booking.bookedAt.toISOString(),
     status: booking.status,
+    ...(booking.cancelledAt && { cancelledAt: booking.cancelledAt.toISOString() }),
   };
 }
 
@@ -29,6 +30,11 @@ export class BookingsController {
     const tickets: unknown = (req.body as { tickets?: unknown } | undefined)?.tickets;
     const booking = await this.bookings.book(req.auth!.userId, req.params.id, tickets);
     res.status(201).json(toBookingResponse(booking));
+  };
+
+  cancel: RequestHandler<{ id: string }> = async (req, res) => {
+    const booking = await this.bookings.cancel(req.auth!.userId, req.params.id);
+    res.status(200).json(toBookingResponse(booking));
   };
 
   listMine: RequestHandler = async (req, res) => {

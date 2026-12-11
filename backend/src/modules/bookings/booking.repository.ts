@@ -14,6 +14,7 @@ export interface Booking {
   totalPriceCents: number;
   bookedAt: Date;
   status: BookingStatus;
+  cancelledAt?: Date;
 }
 
 /** A booking together with its event (null if the event no longer exists). */
@@ -24,6 +25,9 @@ export interface BookingWithEvent extends Booking {
 /** Persistence port for bookings; services depend on this, not on Mongoose. */
 export interface BookingRepository {
   create(booking: NewBooking, session?: TransactionSession): Promise<Booking>;
+  findById(id: string): Promise<Booking | null>;
+  /** Marks the booking cancelled at `now` and returns it. */
+  markCancelled(id: string, now: Date): Promise<Booking | null>;
   /** All of a user's bookings with their events, newest first. */
   findByUserWithEvents(userId: string): Promise<BookingWithEvent[]>;
 }
@@ -37,6 +41,7 @@ function toBooking(doc: HydratedDocument<BookingRecord>): Booking {
     totalPriceCents: doc.totalPriceCents,
     bookedAt: doc.bookedAt,
     status: doc.status,
+    ...(doc.cancelledAt && { cancelledAt: doc.cancelledAt }),
   };
 }
 
@@ -49,6 +54,20 @@ export class MongoBookingRepository implements BookingRepository {
       { session: session ?? null },
     );
     return toBooking(doc!);
+  }
+
+  async findById(id: string): Promise<Booking | null> {
+    const doc = await BookingModel.findById(id);
+    return doc ? toBooking(doc) : null;
+  }
+
+  async markCancelled(id: string, now: Date): Promise<Booking | null> {
+    const doc = await BookingModel.findByIdAndUpdate(
+      id,
+      { $set: { status: "cancelled", cancelledAt: now } },
+      { returnDocument: "after" },
+    );
+    return doc ? toBooking(doc) : null;
   }
 
   async findByUserWithEvents(userId: string): Promise<BookingWithEvent[]> {

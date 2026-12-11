@@ -9,6 +9,7 @@ export function bookingsRoutes(controller: BookingsController, tokens: TokenVeri
   const router = Router();
   router.use(authenticate(tokens));
   router.get("/me", controller.listMine);
+  router.post("/:id/cancel", validateIdParam(), controller.cancel);
   return router;
 }
 
