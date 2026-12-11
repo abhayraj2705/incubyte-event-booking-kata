@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Field } from '../../components/ui/Field'
+import { SelectField } from '../../components/ui/SelectField'
 import { EVENT_CATEGORIES } from '../../types/api'
 import type { EventFilters } from './api'
 import { toEventFilters, type FilterFormValues } from './filters'
@@ -22,24 +23,7 @@ export function FilterBar({ onSearch }: { onSearch(filters: EventFilters): void 
     >
       <Field label="Name" name="name" placeholder="e.g. Rock Night" />
       <Field label="Venue" name="venue" placeholder="e.g. City Arena" />
-      <div>
-        <label htmlFor="filter-category" className="block text-sm font-medium text-slate-700">
-          Category
-        </label>
-        <select
-          id="filter-category"
-          name="category"
-          defaultValue=""
-          className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
-        >
-          <option value="">All categories</option>
-          {EVENT_CATEGORIES.map((category) => (
-            <option key={category} value={category} className="capitalize">
-              {category}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField label="Category" name="category" defaultValue="" placeholder="All categories" options={EVENT_CATEGORIES} />
       <div className="grid grid-cols-2 gap-2">
         <Field label="Min price" name="minPrice" type="number" min={0} step="0.01" />
         <Field label="Max price" name="maxPrice" type="number" min={0} step="0.01" />
