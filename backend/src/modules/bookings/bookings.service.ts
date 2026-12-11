@@ -1,6 +1,7 @@
 import type { Clock } from "../../shared/clock.js";
 import { BusinessRuleError, NotFoundError } from "../../shared/errors/AppError.js";
 import type { TransactionRunner } from "../../shared/transaction.js";
+import { eventNotFound } from "../events/event.errors.js";
 import type { EventRepository } from "../events/event.repository.js";
 import { assertCancellable, assertCanReserve, placeBooking } from "./booking.domain.js";
 import type { Booking, BookingRepository, BookingWithEvent } from "./booking.repository.js";
@@ -29,7 +30,7 @@ export class BookingsService {
 
     return this.transactions.run(async (session) => {
       const event = await this.events.findById(eventId, session);
-      if (!event) throw new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${eventId}`);
+      if (!event) throw eventNotFound(eventId);
       assertCanReserve(event, tickets, now);
 
       const reserved = await this.events.reserveSeats(eventId, tickets.value, now, session);
@@ -57,7 +58,7 @@ export class BookingsService {
       const booking = await this.bookings.findById(bookingId, session);
       if (!booking) throw new NotFoundError("BOOKING_NOT_FOUND", `No booking found with id ${bookingId}`);
       const event = await this.events.findById(booking.eventId, session);
-      if (!event) throw new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${booking.eventId}`);
+      if (!event) throw eventNotFound(booking.eventId);
       assertCancellable(booking, userId, event.dateTime, now);
 
       const cancelled = await this.bookings.markCancelled(bookingId, now, session);

@@ -16,6 +16,7 @@ import { EventsController } from "./modules/events/events.controller.js";
 import { eventsRoutes } from "./modules/events/events.routes.js";
 import { EventsService } from "./modules/events/events.service.js";
 import { systemClock, type Clock } from "./shared/clock.js";
+import { authenticate } from "./shared/http/auth.middleware.js";
 import { errorHandler } from "./shared/http/errorHandler.js";
 import { MongoTransactionRunner } from "./shared/transaction.js";
 
@@ -58,9 +59,15 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
     res.status(200).json({ status: "ok" });
   });
   app.use("/api/auth", authRoutes(new AuthController(authService)));
-  app.use("/api/events", eventsRoutes(new EventsController(eventsService), tokens));
-  app.use("/api/events", eventBookingRoutes(bookingsController, tokens));
-  app.use("/api/bookings", bookingsRoutes(bookingsController, tokens));
+  // Every event and booking route needs a logged-in user; authenticate once per group.
+  const requireLogin = authenticate(tokens);
+  app.use(
+    "/api/events",
+    requireLogin,
+    eventsRoutes(new EventsController(eventsService)),
+    eventBookingRoutes(bookingsController),
+  );
+  app.use("/api/bookings", requireLogin, bookingsRoutes(bookingsController));
 
   app.use(errorHandler);
   return app;

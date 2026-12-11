@@ -1,7 +1,8 @@
 import type { Clock } from "../../shared/clock.js";
-import { ConflictError, NotFoundError } from "../../shared/errors/AppError.js";
+import { ConflictError } from "../../shared/errors/AppError.js";
 import type { TransactionRunner, TransactionSession } from "../../shared/transaction.js";
 import { toCents } from "../../shared/money.js";
+import { duplicateEventCode, eventNotFound } from "./event.errors.js";
 import {
   DuplicateEventCodeError,
   type Event,
@@ -36,7 +37,7 @@ export class EventsService {
     try {
       return await this.events.create({ ...rest, ...priceInCents(ticketPrice) });
     } catch (error) {
-      if (error instanceof DuplicateEventCodeError) throw duplicateCode(input.eventCode);
+      if (error instanceof DuplicateEventCodeError) throw duplicateEventCode(input.eventCode);
       throw error;
     }
   }
@@ -54,7 +55,7 @@ export class EventsService {
       if (!updated) throw eventNotFound(id);
       return updated;
     } catch (error) {
-      if (error instanceof DuplicateEventCodeError) throw duplicateCode(input.eventCode ?? "");
+      if (error instanceof DuplicateEventCodeError) throw duplicateEventCode(input.eventCode ?? "");
       throw error;
     }
   }
@@ -107,10 +108,3 @@ function priceInCents(ticketPrice: number | undefined) {
   return ticketPrice === undefined ? {} : { ticketPriceCents: toCents(ticketPrice) };
 }
 
-function eventNotFound(id: string): NotFoundError {
-  return new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${id}`);
-}
-
-function duplicateCode(eventCode: string): ConflictError {
-  return new ConflictError("DUPLICATE_EVENT_CODE", `An event with code ${eventCode} already exists`);
-}
