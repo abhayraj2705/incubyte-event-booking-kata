@@ -35,3 +35,8 @@ export class ConflictError extends AppError {
 export class UnauthorizedError extends AppError {
   readonly httpStatus = 401;
 }
+
+/** The caller is authenticated but not allowed to do this (403). */
+export class ForbiddenError extends AppError {
+  readonly httpStatus = 403;
+}
