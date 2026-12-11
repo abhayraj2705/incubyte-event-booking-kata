@@ -1,7 +1,7 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { ConflictError } from "../../shared/errors/AppError.js";
 import type { RegisterInput } from "./auth.schemas.js";
+import type { PasswordHasher } from "./passwordHasher.js";
+import type { TokenIssuer } from "./tokenIssuer.js";
 import { DuplicateEmailError, type User, type UserRepository } from "./user.repository.js";
 
 export interface AuthResult {
@@ -9,17 +9,15 @@ export interface AuthResult {
   token: string;
 }
 
-export interface AuthServiceOptions {
-  jwtSecret: string;
-  jwtExpiresIn: string;
-}
-
-const BCRYPT_ROUNDS = 10;
-
+/**
+ * Account use cases. Depends only on abstractions (repository, hasher, token
+ * issuer), so it has no knowledge of MongoDB, bcrypt or JWT.
+ */
 export class AuthService {
   constructor(
     private readonly users: UserRepository,
-    private readonly options: AuthServiceOptions,
+    private readonly passwords: PasswordHasher,
+    private readonly tokens: TokenIssuer,
   ) {}
 
   /**
@@ -29,7 +27,7 @@ export class AuthService {
   async register(input: RegisterInput): Promise<AuthResult> {
     if (await this.users.existsByEmail(input.email)) throw emailTaken(input.email);
 
-    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const passwordHash = await this.passwords.hash(input.password);
     let user: User;
     try {
       user = await this.users.create({ name: input.name, email: input.email, passwordHash, role: "user" });
@@ -39,11 +37,7 @@ export class AuthService {
       throw error;
     }
 
-    const token = jwt.sign({ role: user.role }, this.options.jwtSecret, {
-      subject: user.id,
-      expiresIn: this.options.jwtExpiresIn as jwt.SignOptions["expiresIn"],
-    });
-    return { user, token };
+    return { user, token: this.tokens.issue(user) };
   }
 }
 

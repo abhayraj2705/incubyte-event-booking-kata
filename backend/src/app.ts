@@ -4,6 +4,8 @@ import { env } from "./config/env.js";
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { BcryptPasswordHasher } from "./modules/auth/passwordHasher.js";
+import { JwtTokenIssuer } from "./modules/auth/tokenIssuer.js";
 import { MongoUserRepository } from "./modules/auth/user.repository.js";
 import { systemClock, type Clock } from "./shared/clock.js";
 import { errorHandler } from "./shared/http/errorHandler.js";
@@ -31,10 +33,11 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
     ...overrides,
   };
 
-  const authService = new AuthService(new MongoUserRepository(), {
-    jwtSecret: deps.jwtSecret,
-    jwtExpiresIn: deps.jwtExpiresIn,
-  });
+  const authService = new AuthService(
+    new MongoUserRepository(),
+    new BcryptPasswordHasher(),
+    new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn),
+  );
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));
