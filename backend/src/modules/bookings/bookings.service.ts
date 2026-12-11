@@ -42,18 +42,32 @@ export class BookingsService {
     });
   }
 
-  /** Cancels a booking and returns its tickets to the event. */
+  /**
+   * Cancels a booking and returns its tickets to the event.
+   *
+   * The domain rules give the precise reason for a rejection; the guarantee that
+   * a booking is cancelled (and its seats returned) only once comes from the
+   * conditional confirmed -> cancelled update. The status change and the seat
+   * return run in one transaction, so neither can happen without the other.
+   */
   async cancel(userId: string, bookingId: string): Promise<Booking> {
     const now = this.clock.now();
-    const booking = await this.bookings.findById(bookingId);
-    if (!booking) throw new NotFoundError("BOOKING_NOT_FOUND", `No booking found with id ${bookingId}`);
-    const event = await this.events.findById(booking.eventId);
-    if (!event) throw new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${booking.eventId}`);
-    assertCancellable(booking, userId, event.dateTime, now);
 
-    const cancelled = await this.bookings.markCancelled(bookingId, now);
-    await this.events.releaseSeats(booking.eventId, booking.tickets);
-    return cancelled!;
+    return this.transactions.run(async (session) => {
+      const booking = await this.bookings.findById(bookingId, session);
+      if (!booking) throw new NotFoundError("BOOKING_NOT_FOUND", `No booking found with id ${bookingId}`);
+      const event = await this.events.findById(booking.eventId, session);
+      if (!event) throw new NotFoundError("EVENT_NOT_FOUND", `No event found with id ${booking.eventId}`);
+      assertCancellable(booking, userId, event.dateTime, now);
+
+      const cancelled = await this.bookings.markCancelled(bookingId, now, session);
+      if (!cancelled) {
+        // A concurrent request cancelled it between our read and our update.
+        throw new BusinessRuleError("BOOKING_ALREADY_CANCELLED", "This booking has already been cancelled");
+      }
+      await this.events.releaseSeats(booking.eventId, booking.tickets, session);
+      return cancelled;
+    });
   }
 
   /** The user's own bookings with their events, newest first. */

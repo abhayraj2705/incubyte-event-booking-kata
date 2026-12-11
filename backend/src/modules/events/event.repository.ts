@@ -48,7 +48,7 @@ export interface EventRepository {
    */
   search(criteria: EventSearchCriteria, now: Date): Promise<Event[]>;
   /** Returns seats from a cancelled booking (atomic increment). */
-  releaseSeats(id: string, tickets: number): Promise<void>;
+  releaseSeats(id: string, tickets: number, session?: TransactionSession): Promise<void>;
   /** Atomically increases the seats. Returns the updated event, or null if it does not exist. */
   addSeats(id: string, seats: number): Promise<Event | null>;
   /** Returns null if no event has this id. Throws DuplicateEventCodeError on a code clash. */
@@ -99,8 +99,8 @@ export class MongoEventRepository implements EventRepository {
     return doc ? toEvent(doc) : null;
   }
 
-  async releaseSeats(id: string, tickets: number): Promise<void> {
-    await EventModel.updateOne({ _id: id }, { $inc: { seatsAvailable: tickets } });
+  async releaseSeats(id: string, tickets: number, session?: TransactionSession): Promise<void> {
+    await EventModel.updateOne({ _id: id }, { $inc: { seatsAvailable: tickets } }, { session });
   }
 
   async addSeats(id: string, seats: number): Promise<Event | null> {

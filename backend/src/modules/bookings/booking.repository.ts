@@ -25,9 +25,12 @@ export interface BookingWithEvent extends Booking {
 /** Persistence port for bookings; services depend on this, not on Mongoose. */
 export interface BookingRepository {
   create(booking: NewBooking, session?: TransactionSession): Promise<Booking>;
-  findById(id: string): Promise<Booking | null>;
-  /** Marks the booking cancelled at `now` and returns it. */
-  markCancelled(id: string, now: Date): Promise<Booking | null>;
+  findById(id: string, session?: TransactionSession): Promise<Booking | null>;
+  /**
+   * Atomically flips a *confirmed* booking to cancelled at `now`. Returns null if
+   * the booking was not confirmed any more (e.g. a concurrent cancellation won).
+   */
+  markCancelled(id: string, now: Date, session?: TransactionSession): Promise<Booking | null>;
   /** All of a user's bookings with their events, newest first. */
   findByUserWithEvents(userId: string): Promise<BookingWithEvent[]>;
 }
@@ -56,16 +59,18 @@ export class MongoBookingRepository implements BookingRepository {
     return toBooking(doc!);
   }
 
-  async findById(id: string): Promise<Booking | null> {
-    const doc = await BookingModel.findById(id);
+  async findById(id: string, session?: TransactionSession): Promise<Booking | null> {
+    const doc = await BookingModel.findById(id).session(session ?? null);
     return doc ? toBooking(doc) : null;
   }
 
-  async markCancelled(id: string, now: Date): Promise<Booking | null> {
-    const doc = await BookingModel.findByIdAndUpdate(
-      id,
+  async markCancelled(id: string, now: Date, session?: TransactionSession): Promise<Booking | null> {
+    // The status condition makes "check and cancel" one atomic step: only one
+    // request can move a booking from confirmed to cancelled.
+    const doc = await BookingModel.findOneAndUpdate(
+      { _id: id, status: "confirmed" },
       { $set: { status: "cancelled", cancelledAt: now } },
-      { returnDocument: "after" },
+      { returnDocument: "after", session: session ?? null },
     );
     return doc ? toBooking(doc) : null;
   }
