@@ -1,8 +1,9 @@
 import bcrypt from "bcryptjs";
 
-/** Turns plain-text passwords into one-way hashes, so the algorithm can change in one place. */
+/** Hashes and checks passwords, so the algorithm can change in one place. */
 export interface PasswordHasher {
   hash(plain: string): Promise<string>;
+  verify(plain: string, hash: string): Promise<boolean>;
 }
 
 export class BcryptPasswordHasher implements PasswordHasher {
@@ -11,5 +12,9 @@ export class BcryptPasswordHasher implements PasswordHasher {
 
   hash(plain: string): Promise<string> {
     return bcrypt.hash(plain, this.rounds);
+  }
+
+  verify(plain: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(plain, hash);
   }
 }

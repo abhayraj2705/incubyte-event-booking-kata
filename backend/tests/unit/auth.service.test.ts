@@ -5,6 +5,7 @@ import {
   DuplicateEmailError,
   type NewUser,
   type User,
+  type UserCredentials,
   type UserRepository,
 } from "../../src/modules/auth/user.repository.js";
 import { ConflictError } from "../../src/shared/errors/AppError.js";
@@ -16,30 +17,50 @@ import { ConflictError } from "../../src/shared/errors/AppError.js";
  * real MongoDB.
  */
 
-/** Simulates another request inserting the same email between our check and our insert. */
-class RacingUserRepository implements UserRepository {
-  async existsByEmail(): Promise<boolean> {
-    return false;
+/** Base fake: every method fails loudly unless a test's subclass overrides it. */
+class StubUserRepository implements UserRepository {
+  async existsByEmail(_email: string): Promise<boolean> {
+    throw new Error("existsByEmail not used in this test");
   }
 
   async create(_user: NewUser): Promise<User> {
+    throw new Error("create not used in this test");
+  }
+
+  async findCredentialsByEmail(_email: string): Promise<UserCredentials | null> {
+    throw new Error("findCredentialsByEmail not used in this test");
+  }
+}
+
+/** Simulates another request inserting the same email between our check and our insert. */
+class RacingUserRepository extends StubUserRepository {
+  override async existsByEmail(): Promise<boolean> {
+    return false;
+  }
+
+  override async create(): Promise<User> {
     throw new DuplicateEmailError();
   }
 }
 
-class FailingUserRepository implements UserRepository {
-  constructor(private readonly failure: Error) {}
+class FailingUserRepository extends StubUserRepository {
+  constructor(private readonly failure: Error) {
+    super();
+  }
 
-  async existsByEmail(): Promise<boolean> {
+  override async existsByEmail(): Promise<boolean> {
     return false;
   }
 
-  async create(): Promise<User> {
+  override async create(): Promise<User> {
     throw this.failure;
   }
 }
 
-const fakeHasher: PasswordHasher = { hash: async (plain) => `hashed:${plain}` };
+const fakeHasher: PasswordHasher = {
+  hash: async (plain) => `hashed:${plain}`,
+  verify: async (plain, hash) => hash === `hashed:${plain}`,
+};
 const fakeTokens: TokenIssuer = { issue: (user) => `token-for-${user.id}` };
 
 const input = { name: "Asha Rao", email: "asha@example.com", password: "Secret@123" };

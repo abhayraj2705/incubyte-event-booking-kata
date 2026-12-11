@@ -1,5 +1,5 @@
-import { ConflictError } from "../../shared/errors/AppError.js";
-import type { RegisterInput } from "./auth.schemas.js";
+import { ConflictError, UnauthorizedError } from "../../shared/errors/AppError.js";
+import type { LoginInput, RegisterInput } from "./auth.schemas.js";
 import type { PasswordHasher } from "./passwordHasher.js";
 import type { TokenIssuer } from "./tokenIssuer.js";
 import { DuplicateEmailError, type User, type UserRepository } from "./user.repository.js";
@@ -37,6 +37,22 @@ export class AuthService {
       throw error;
     }
 
+    return this.authenticated(user);
+  }
+
+  /**
+   * Logs a user in. An unknown email and a wrong password produce the same
+   * error, so the response never reveals which emails have accounts.
+   */
+  async login(input: LoginInput): Promise<AuthResult> {
+    const credentials = await this.users.findCredentialsByEmail(input.email);
+    if (!credentials || !(await this.passwords.verify(input.password, credentials.passwordHash))) {
+      throw new UnauthorizedError("INVALID_CREDENTIALS", "Invalid email or password");
+    }
+    return this.authenticated(credentials.user);
+  }
+
+  private authenticated(user: User): AuthResult {
     return { user, token: this.tokens.issue(user) };
   }
 }

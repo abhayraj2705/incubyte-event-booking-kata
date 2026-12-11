@@ -30,3 +30,8 @@ export class ValidationError extends AppError {
 export class ConflictError extends AppError {
   readonly httpStatus = 409;
 }
+
+/** The caller is not authenticated or their credentials are wrong (401). */
+export class UnauthorizedError extends AppError {
+  readonly httpStatus = 401;
+}
