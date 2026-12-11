@@ -43,3 +43,26 @@ export function assertCanReserve(event: ReservableEvent, tickets: TicketCount, n
 function seats(count: number): string {
   return count === 1 ? "1 seat is" : `${count} seats are`;
 }
+
+export const BOOKING_STATUSES = ["confirmed", "cancelled"] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+/** A booking about to be stored. */
+export interface NewBooking {
+  userId: string;
+  eventId: string;
+  tickets: number;
+  totalPriceCents: number;
+  bookedAt: Date;
+  status: BookingStatus;
+}
+
+// Stub: not implemented yet (see tests/unit/booking.domain.test.ts).
+export function placeBooking(input: {
+  event: ReservableEvent;
+  userId: string;
+  tickets: TicketCount;
+  now: Date;
+}): NewBooking {
+  return { userId: input.userId, eventId: input.event.id, tickets: 0, totalPriceCents: 0, bookedAt: input.now, status: "cancelled" };
+}

@@ -1,4 +1,9 @@
-import { assertCanReserve, hasStarted, type ReservableEvent } from "../../src/modules/bookings/booking.domain.js";
+import {
+  assertCanReserve,
+  hasStarted,
+  placeBooking,
+  type ReservableEvent,
+} from "../../src/modules/bookings/booking.domain.js";
 import { TicketCount } from "../../src/modules/bookings/ticketCount.js";
 import { DAY, HOUR } from "../helpers/fixedClock.js";
 
@@ -84,5 +89,36 @@ describe("assertCanReserve", () => {
     expect(reserveError(event({ dateTime: after(-HOUR), seatsAvailable: 0 }), 1)).toMatchObject({
       code: "EVENT_ALREADY_STARTED",
     });
+  });
+});
+
+describe("placeBooking", () => {
+  it("records who booked what, when, and as confirmed", () => {
+    const booking = placeBooking({ event: event({ id: "evt-42" }), userId: "user-7", tickets: tickets(3), now: NOW });
+
+    expect(booking).toEqual({
+      userId: "user-7",
+      eventId: "evt-42",
+      tickets: 3,
+      totalPriceCents: 14997,
+      bookedAt: NOW,
+      status: "confirmed",
+    });
+  });
+
+  it("snapshots the total as the ticket price at booking time multiplied by the tickets", () => {
+    expect(placeBooking({ event: event({ ticketPriceCents: 2500 }), userId: "u", tickets: tickets(4), now: NOW }))
+      .toMatchObject({ totalPriceCents: 10000 });
+  });
+
+  it("keeps totals exact by working in whole cents", () => {
+    // 0.10 x 3 is 0.30000000000000004 in floating point, but 10 x 3 cents is exactly 30.
+    expect(placeBooking({ event: event({ ticketPriceCents: 10 }), userId: "u", tickets: tickets(3), now: NOW }))
+      .toMatchObject({ totalPriceCents: 30 });
+  });
+
+  it("gives a free event a total of zero", () => {
+    expect(placeBooking({ event: event({ ticketPriceCents: 0 }), userId: "u", tickets: tickets(5), now: NOW }))
+      .toMatchObject({ totalPriceCents: 0 });
   });
 });
