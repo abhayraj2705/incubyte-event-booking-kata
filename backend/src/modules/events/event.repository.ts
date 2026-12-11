@@ -54,7 +54,7 @@ export interface EventRepository {
   /** Returns null if no event has this id. Throws DuplicateEventCodeError on a code clash. */
   update(id: string, changes: EventChanges): Promise<Event | null>;
   /** Returns false if no event has this id. */
-  delete(id: string): Promise<boolean>;
+  delete(id: string, session?: TransactionSession): Promise<boolean>;
 }
 
 /** Raised when the unique event-code index rejects a write. */
@@ -139,8 +139,8 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
-  async delete(id: string): Promise<boolean> {
-    return (await EventModel.findByIdAndDelete(id)) !== null;
+  async delete(id: string, session?: TransactionSession): Promise<boolean> {
+    return (await EventModel.findByIdAndDelete(id, { session })) !== null;
   }
 }
 

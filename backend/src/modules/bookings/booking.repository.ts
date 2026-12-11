@@ -31,6 +31,8 @@ export interface BookingRepository {
    * the booking was not confirmed any more (e.g. a concurrent cancellation won).
    */
   markCancelled(id: string, now: Date, session?: TransactionSession): Promise<Booking | null>;
+  /** Whether any booking for this event is still confirmed. */
+  hasConfirmedForEvent(eventId: string, session?: TransactionSession): Promise<boolean>;
   /** All of a user's bookings with their events, newest first. */
   findByUserWithEvents(userId: string): Promise<BookingWithEvent[]>;
 }
@@ -73,6 +75,13 @@ export class MongoBookingRepository implements BookingRepository {
       { returnDocument: "after", session: session ?? null },
     );
     return doc ? toBooking(doc) : null;
+  }
+
+  async hasConfirmedForEvent(eventId: string, session?: TransactionSession): Promise<boolean> {
+    const found = await BookingModel.exists({ event: new Types.ObjectId(eventId), status: "confirmed" }).session(
+      session ?? null,
+    );
+    return found !== null;
   }
 
   async findByUserWithEvents(userId: string): Promise<BookingWithEvent[]> {

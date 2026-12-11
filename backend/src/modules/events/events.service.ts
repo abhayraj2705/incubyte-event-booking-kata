@@ -1,5 +1,6 @@
 import type { Clock } from "../../shared/clock.js";
 import { ConflictError, NotFoundError } from "../../shared/errors/AppError.js";
+import type { TransactionRunner, TransactionSession } from "../../shared/transaction.js";
 import { toCents } from "../../shared/money.js";
 import {
   DuplicateEventCodeError,
@@ -9,10 +10,20 @@ import {
 } from "./event.repository.js";
 import type { AddSeatsInput, CreateEventInput, SearchEventsInput, UpdateEventInput } from "./events.schemas.js";
 
+/**
+ * What event management needs to know about bookings. Kept to one question so
+ * the events module does not depend on the whole bookings module.
+ */
+export interface EventBookingsCheck {
+  hasConfirmedForEvent(eventId: string, session?: TransactionSession): Promise<boolean>;
+}
+
 /** Event management use cases. */
 export class EventsService {
   constructor(
     private readonly events: EventRepository,
+    private readonly bookings: EventBookingsCheck,
+    private readonly transactions: TransactionRunner,
     private readonly clock: Clock,
   ) {}
 
@@ -55,8 +66,19 @@ export class EventsService {
     return updated;
   }
 
+  /**
+   * Deletes an event that has no confirmed bookings, so no customer is left
+   * holding a booking for an event that no longer exists. The check and the
+   * delete share a transaction: a booking made at the same moment writes the same
+   * event document, so MongoDB detects the conflict and one of them retries.
+   */
   async delete(id: string): Promise<void> {
-    if (!(await this.events.delete(id))) throw eventNotFound(id);
+    await this.transactions.run(async (session) => {
+      if (await this.bookings.hasConfirmedForEvent(id, session)) {
+        throw new ConflictError("EVENT_HAS_BOOKINGS", "This event has confirmed bookings and cannot be deleted");
+      }
+      if (!(await this.events.delete(id, session))) throw eventNotFound(id);
+    });
   }
 
   /** Upcoming events matching the given filters, soonest first. */

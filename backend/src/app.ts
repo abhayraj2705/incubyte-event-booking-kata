@@ -44,13 +44,10 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
   const tokens = new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn);
   const authService = new AuthService(new MongoUserRepository(), new BcryptPasswordHasher(), tokens);
   const eventRepository = new MongoEventRepository();
-  const eventsService = new EventsService(eventRepository, deps.clock);
-  const bookingsService = new BookingsService(
-    eventRepository,
-    new MongoBookingRepository(),
-    new MongoTransactionRunner(),
-    deps.clock,
-  );
+  const bookingRepository = new MongoBookingRepository();
+  const transactions = new MongoTransactionRunner();
+  const eventsService = new EventsService(eventRepository, bookingRepository, transactions, deps.clock);
+  const bookingsService = new BookingsService(eventRepository, bookingRepository, transactions, deps.clock);
   const bookingsController = new BookingsController(bookingsService);
 
   const app = express();
