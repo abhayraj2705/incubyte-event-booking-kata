@@ -9,7 +9,8 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "test": "vitest run",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "seed:events": "tsx scripts/seed-events.ts"
   },
   "type": "module",
   "dependencies": {
