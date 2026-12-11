@@ -1,3 +1,4 @@
+import { isDuplicateKeyError } from "../../shared/mongo.js";
 import { UserModel, type UserDocument, type UserRole } from "./user.model.js";
 
 /** A user as the rest of the app sees it: never includes the password hash. */
@@ -32,8 +33,6 @@ export interface UserRepository {
 /** Raised by the repository when the unique email index rejects an insert. */
 export class DuplicateEmailError extends Error {}
 
-const MONGO_DUPLICATE_KEY = 11000;
-
 function toUser(doc: UserDocument): User {
   return { id: doc.id as string, name: doc.name, email: doc.email, role: doc.role };
 }
@@ -47,7 +46,7 @@ export class MongoUserRepository implements UserRepository {
     try {
       return toUser(await UserModel.create(user));
     } catch (error) {
-      if ((error as { code?: number }).code === MONGO_DUPLICATE_KEY) throw new DuplicateEmailError();
+      if (isDuplicateKeyError(error)) throw new DuplicateEmailError();
       throw error;
     }
   }

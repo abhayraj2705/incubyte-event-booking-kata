@@ -23,7 +23,7 @@ export class EventsService {
   async create(input: CreateEventInput): Promise<Event> {
     const { ticketPrice, ...rest } = input;
     try {
-      return await this.events.create({ ...rest, ticketPriceCents: toCents(ticketPrice) });
+      return await this.events.create({ ...rest, ...priceInCents(ticketPrice) });
     } catch (error) {
       if (error instanceof DuplicateEventCodeError) throw duplicateCode(input.eventCode);
       throw error;
@@ -37,7 +37,7 @@ export class EventsService {
    */
   async update(id: string, input: UpdateEventInput): Promise<Event> {
     const { ticketPrice, ...rest } = input;
-    const changes: EventChanges = ticketPrice === undefined ? rest : { ...rest, ticketPriceCents: toCents(ticketPrice) };
+    const changes: EventChanges = { ...rest, ...priceInCents(ticketPrice) };
     try {
       const updated = await this.events.update(id, changes);
       if (!updated) throw eventNotFound(id);
@@ -56,6 +56,13 @@ export class EventsService {
   listUpcoming(): Promise<Event[]> {
     return this.events.findUpcoming(this.clock.now());
   }
+}
+
+/** The API speaks in currency units; storage uses whole cents. */
+function priceInCents(ticketPrice: number): { ticketPriceCents: number };
+function priceInCents(ticketPrice: number | undefined): { ticketPriceCents?: number };
+function priceInCents(ticketPrice: number | undefined) {
+  return ticketPrice === undefined ? {} : { ticketPriceCents: toCents(ticketPrice) };
 }
 
 function eventNotFound(id: string): NotFoundError {
