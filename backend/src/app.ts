@@ -7,6 +7,10 @@ import { AuthService } from "./modules/auth/auth.service.js";
 import { BcryptPasswordHasher } from "./modules/auth/passwordHasher.js";
 import { JwtTokenIssuer } from "./modules/auth/tokenIssuer.js";
 import { MongoUserRepository } from "./modules/auth/user.repository.js";
+import { MongoBookingRepository } from "./modules/bookings/booking.repository.js";
+import { BookingsController } from "./modules/bookings/bookings.controller.js";
+import { eventBookingRoutes } from "./modules/bookings/bookings.routes.js";
+import { BookingsService } from "./modules/bookings/bookings.service.js";
 import { MongoEventRepository } from "./modules/events/event.repository.js";
 import { EventsController } from "./modules/events/events.controller.js";
 import { eventsRoutes } from "./modules/events/events.routes.js";
@@ -38,7 +42,9 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
 
   const tokens = new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn);
   const authService = new AuthService(new MongoUserRepository(), new BcryptPasswordHasher(), tokens);
-  const eventsService = new EventsService(new MongoEventRepository(), deps.clock);
+  const eventRepository = new MongoEventRepository();
+  const eventsService = new EventsService(eventRepository, deps.clock);
+  const bookingsService = new BookingsService(eventRepository, new MongoBookingRepository(), deps.clock);
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));
@@ -49,6 +55,7 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
   });
   app.use("/api/auth", authRoutes(new AuthController(authService)));
   app.use("/api/events", eventsRoutes(new EventsController(eventsService), tokens));
+  app.use("/api/events", eventBookingRoutes(new BookingsController(bookingsService), tokens));
 
   app.use(errorHandler);
   return app;

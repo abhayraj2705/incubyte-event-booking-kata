@@ -34,6 +34,9 @@ export interface EventSearchCriteria {
 export interface EventRepository {
   /** Throws DuplicateEventCodeError if the code is already used. */
   create(event: NewEvent): Promise<Event>;
+  findById(id: string): Promise<Event | null>;
+  /** Overwrites the seat count. */
+  setSeats(id: string, seatsAvailable: number): Promise<void>;
   /**
    * Events starting strictly after `now` that match every given criterion, soonest
    * first. An event starting exactly at `now` has already started and is excluded.
@@ -68,6 +71,15 @@ export class MongoEventRepository implements EventRepository {
     } catch (error) {
       throw translateDuplicateKey(error);
     }
+  }
+
+  async findById(id: string): Promise<Event | null> {
+    const doc = await EventModel.findById(id);
+    return doc ? toEvent(doc) : null;
+  }
+
+  async setSeats(id: string, seatsAvailable: number): Promise<void> {
+    await EventModel.updateOne({ _id: id }, { $set: { seatsAvailable } });
   }
 
   async search(criteria: EventSearchCriteria, now: Date): Promise<Event[]> {
