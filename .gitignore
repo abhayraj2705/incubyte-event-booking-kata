@@ -25,3 +25,6 @@ Thumbs.db
 
 # git bundles
 *.bundle
+
+# Playwright MCP browser session output
+.playwright-mcp/
