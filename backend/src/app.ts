@@ -7,6 +7,10 @@ import { AuthService } from "./modules/auth/auth.service.js";
 import { BcryptPasswordHasher } from "./modules/auth/passwordHasher.js";
 import { JwtTokenIssuer } from "./modules/auth/tokenIssuer.js";
 import { MongoUserRepository } from "./modules/auth/user.repository.js";
+import { MongoEventRepository } from "./modules/events/event.repository.js";
+import { EventsController } from "./modules/events/events.controller.js";
+import { eventsRoutes } from "./modules/events/events.routes.js";
+import { EventsService } from "./modules/events/events.service.js";
 import { systemClock, type Clock } from "./shared/clock.js";
 import { errorHandler } from "./shared/http/errorHandler.js";
 
@@ -33,11 +37,9 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
     ...overrides,
   };
 
-  const authService = new AuthService(
-    new MongoUserRepository(),
-    new BcryptPasswordHasher(),
-    new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn),
-  );
+  const tokens = new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn);
+  const authService = new AuthService(new MongoUserRepository(), new BcryptPasswordHasher(), tokens);
+  const eventsService = new EventsService(new MongoEventRepository());
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));
@@ -47,6 +49,7 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
     res.status(200).json({ status: "ok" });
   });
   app.use("/api/auth", authRoutes(new AuthController(authService)));
+  app.use("/api/events", eventsRoutes(new EventsController(eventsService), tokens));
 
   app.use(errorHandler);
   return app;
