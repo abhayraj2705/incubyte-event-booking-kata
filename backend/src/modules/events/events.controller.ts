@@ -25,4 +25,9 @@ export class EventsController {
     const event = await this.events.create(req.body as CreateEventInput);
     res.status(201).json(toEventResponse(event));
   };
+
+  listUpcoming: RequestHandler = async (_req, res) => {
+    const events = await this.events.listUpcoming();
+    res.status(200).json(events.map(toEventResponse));
+  };
 }

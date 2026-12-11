@@ -28,7 +28,6 @@ export interface AppDependencies {
  * their own instance.
  */
 export function createApp(overrides: Partial<AppDependencies> = {}): Express {
-  // `clock` will be handed to the services that need time as features are added.
   const deps: AppDependencies = {
     clock: systemClock,
     corsOrigin: "*",
@@ -39,7 +38,7 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
 
   const tokens = new JwtTokenIssuer(deps.jwtSecret, deps.jwtExpiresIn);
   const authService = new AuthService(new MongoUserRepository(), new BcryptPasswordHasher(), tokens);
-  const eventsService = new EventsService(new MongoEventRepository());
+  const eventsService = new EventsService(new MongoEventRepository(), deps.clock);
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));

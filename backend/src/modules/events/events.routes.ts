@@ -9,6 +9,7 @@ import { createEventSchema } from "./events.schemas.js";
 export function eventsRoutes(controller: EventsController, tokens: TokenVerifier): Router {
   const router = Router();
   router.use(authenticate(tokens));
+  router.get("/", controller.listUpcoming);
   router.post("/", requireAdmin, validateBody(createEventSchema), controller.create);
   return router;
 }

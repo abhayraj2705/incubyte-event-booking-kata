@@ -18,6 +18,8 @@ export type NewEvent = Omit<Event, "id">;
 export interface EventRepository {
   /** Throws DuplicateEventCodeError if the code is already used. */
   create(event: NewEvent): Promise<Event>;
+  /** Events starting strictly after `now`, soonest first. */
+  findUpcoming(now: Date): Promise<Event[]>;
 }
 
 /** Raised when the unique event-code index rejects a write. */
@@ -46,5 +48,11 @@ export class MongoEventRepository implements EventRepository {
       if ((error as { code?: number }).code === MONGO_DUPLICATE_KEY) throw new DuplicateEventCodeError();
       throw error;
     }
+  }
+
+  async findUpcoming(now: Date): Promise<Event[]> {
+    // $gt (not $gte): an event starting exactly now has already started.
+    const docs = await EventModel.find({ dateTime: { $gt: now } }).sort({ dateTime: 1, eventCode: 1 });
+    return docs.map(toEvent);
   }
 }
