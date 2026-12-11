@@ -17,6 +17,7 @@ import { eventsRoutes } from "./modules/events/events.routes.js";
 import { EventsService } from "./modules/events/events.service.js";
 import { systemClock, type Clock } from "./shared/clock.js";
 import { errorHandler } from "./shared/http/errorHandler.js";
+import { MongoTransactionRunner } from "./shared/transaction.js";
 
 /** Everything the app needs from the outside world, injected so tests can swap it. */
 export interface AppDependencies {
@@ -44,7 +45,12 @@ export function createApp(overrides: Partial<AppDependencies> = {}): Express {
   const authService = new AuthService(new MongoUserRepository(), new BcryptPasswordHasher(), tokens);
   const eventRepository = new MongoEventRepository();
   const eventsService = new EventsService(eventRepository, deps.clock);
-  const bookingsService = new BookingsService(eventRepository, new MongoBookingRepository(), deps.clock);
+  const bookingsService = new BookingsService(
+    eventRepository,
+    new MongoBookingRepository(),
+    new MongoTransactionRunner(),
+    deps.clock,
+  );
 
   const app = express();
   app.use(cors({ origin: deps.corsOrigin }));

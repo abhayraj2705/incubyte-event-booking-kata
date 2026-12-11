@@ -1,4 +1,5 @@
 import { isDuplicateKeyError } from "../../shared/mongo.js";
+import type { TransactionSession } from "../../shared/transaction.js";
 import type { QueryFilter } from "mongoose";
 import { EventModel, type EventCategory, type EventDocument, type EventRecord } from "./event.model.js";
 
@@ -34,9 +35,13 @@ export interface EventSearchCriteria {
 export interface EventRepository {
   /** Throws DuplicateEventCodeError if the code is already used. */
   create(event: NewEvent): Promise<Event>;
-  findById(id: string): Promise<Event | null>;
-  /** Overwrites the seat count. */
-  setSeats(id: string, seatsAvailable: number): Promise<void>;
+  findById(id: string, session?: TransactionSession): Promise<Event | null>;
+  /**
+   * Atomically takes `tickets` seats, but only if at least that many remain and the
+   * event starts after `now`. Returns the updated event, or null if the condition
+   * did not hold (or the event does not exist).
+   */
+  reserveSeats(id: string, tickets: number, now: Date, session?: TransactionSession): Promise<Event | null>;
   /**
    * Events starting strictly after `now` that match every given criterion, soonest
    * first. An event starting exactly at `now` has already started and is excluded.
@@ -73,13 +78,20 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
-  async findById(id: string): Promise<Event | null> {
-    const doc = await EventModel.findById(id);
+  async findById(id: string, session?: TransactionSession): Promise<Event | null> {
+    const doc = await EventModel.findById(id).session(session ?? null);
     return doc ? toEvent(doc) : null;
   }
 
-  async setSeats(id: string, seatsAvailable: number): Promise<void> {
-    await EventModel.updateOne({ _id: id }, { $set: { seatsAvailable } });
+  async reserveSeats(id: string, tickets: number, now: Date, session?: TransactionSession): Promise<Event | null> {
+    // The check and the decrement are one atomic operation on one document, so two
+    // concurrent bookings can never both take the last seat.
+    const doc = await EventModel.findOneAndUpdate(
+      { _id: id, seatsAvailable: { $gte: tickets }, dateTime: { $gt: now } },
+      { $inc: { seatsAvailable: -tickets } },
+      { returnDocument: "after", session: session ?? null },
+    );
+    return doc ? toEvent(doc) : null;
   }
 
   async search(criteria: EventSearchCriteria, now: Date): Promise<Event[]> {
