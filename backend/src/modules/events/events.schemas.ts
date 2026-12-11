@@ -38,3 +38,33 @@ export const updateEventSchema = createEventSchema
   .refine((changes) => Object.keys(changes).length > 0, "Provide at least one field to update");
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+/** Optional ISO date-time from a query string, converted to a Date. */
+const queryDate = z.iso
+  .datetime({ offset: true, message: "Dates must be ISO 8601 date-times" })
+  .transform((value) => new Date(value));
+
+/** Optional non-negative amount from a query string ("49.99" -> 49.99). */
+const queryPrice = z.coerce.number("Prices must be numbers").min(0, "Prices cannot be negative");
+
+/**
+ * Query parameters for GET /api/events/search. Every filter is optional;
+ * ranges are inclusive and must not be inverted.
+ */
+export const searchEventsSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z.enum(EVENT_CATEGORIES, `Category must be one of: ${EVENT_CATEGORIES.join(", ")}`).optional(),
+    from: queryDate.optional(),
+    to: queryDate.optional(),
+    minPrice: queryPrice.optional(),
+    maxPrice: queryPrice.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: "from must not be after to", path: ["from"] })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    message: "minPrice must not be greater than maxPrice",
+    path: ["minPrice"],
+  });
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

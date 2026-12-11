@@ -7,7 +7,7 @@ import {
   type EventChanges,
   type EventRepository,
 } from "./event.repository.js";
-import type { CreateEventInput, UpdateEventInput } from "./events.schemas.js";
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "./events.schemas.js";
 
 /** Event management use cases. */
 export class EventsService {
@@ -50,6 +50,19 @@ export class EventsService {
 
   async delete(id: string): Promise<void> {
     if (!(await this.events.delete(id))) throw eventNotFound(id);
+  }
+
+  /** Upcoming events matching the given filters, soonest first. */
+  search(input: SearchEventsInput): Promise<Event[]> {
+    const { minPrice, maxPrice, ...rest } = input;
+    return this.events.search(
+      {
+        ...rest,
+        ...(minPrice !== undefined && { minPriceCents: toCents(minPrice) }),
+        ...(maxPrice !== undefined && { maxPriceCents: toCents(maxPrice) }),
+      },
+      this.clock.now(),
+    );
   }
 
   /** Events that have not started yet, soonest first. Time comes from the injected clock. */

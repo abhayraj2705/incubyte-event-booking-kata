@@ -10,6 +10,7 @@ export function eventsRoutes(controller: EventsController, tokens: TokenVerifier
   const router = Router();
   router.use(authenticate(tokens));
   router.get("/", controller.listUpcoming);
+  router.get("/search", controller.search);
   router.post("/", requireAdmin, validateBody(createEventSchema), controller.create);
   router.put("/:id", requireAdmin, validateIdParam(), validateBody(updateEventSchema), controller.update);
   router.delete("/:id", requireAdmin, validateIdParam(), controller.delete);

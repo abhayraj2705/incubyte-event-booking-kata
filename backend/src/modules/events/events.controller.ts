@@ -1,7 +1,8 @@
 import type { RequestHandler } from "express";
 import { fromCents } from "../../shared/money.js";
 import type { Event } from "./event.repository.js";
-import type { CreateEventInput, UpdateEventInput } from "./events.schemas.js";
+import { parseOrThrow } from "../../shared/http/validate.js";
+import { searchEventsSchema, type CreateEventInput, type UpdateEventInput } from "./events.schemas.js";
 import type { EventsService } from "./events.service.js";
 
 /** Shape of an event in API responses: prices in currency units, dates as ISO strings. */
@@ -34,6 +35,12 @@ export class EventsController {
   delete: RequestHandler<{ id: string }> = async (req, res) => {
     await this.events.delete(req.params.id);
     res.status(204).end();
+  };
+
+  search: RequestHandler = async (req, res) => {
+    // Express 5 makes req.query read-only, so the parsed query is used directly.
+    const events = await this.events.search(parseOrThrow(searchEventsSchema, req.query));
+    res.status(200).json(events.map(toEventResponse));
   };
 
   listUpcoming: RequestHandler = async (_req, res) => {
