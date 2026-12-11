@@ -2,7 +2,7 @@
  * Booking rules as pure functions: no database, no HTTP, and "now" is always
  * passed in. That keeps every rule fast to unit test and deterministic.
  */
-import { BusinessRuleError } from "../../shared/errors/AppError.js";
+import { BusinessRuleError, ForbiddenError } from "../../shared/errors/AppError.js";
 import type { TicketCount } from "./ticketCount.js";
 
 /** The parts of an event the booking rules need. */
@@ -85,10 +85,27 @@ export interface CancellableBooking {
   status: BookingStatus;
 }
 
-// Stub: not implemented yet (see tests/unit/booking.cancel.test.ts).
+/**
+ * Throws unless `requesterId` may cancel `booking` at `now`: only the person who
+ * made it, only once, and only before the event starts. Ownership is checked
+ * first so other users learn nothing about someone else's booking.
+ */
 export function assertCancellable(
-  _booking: CancellableBooking,
-  _requesterId: string,
-  _eventStart: Date,
-  _now: Date,
-): void {}
+  booking: CancellableBooking,
+  requesterId: string,
+  eventStart: Date,
+  now: Date,
+): void {
+  if (booking.userId !== requesterId) {
+    throw new ForbiddenError("NOT_BOOKING_OWNER", "You can only cancel your own bookings");
+  }
+  if (booking.status === "cancelled") {
+    throw new BusinessRuleError("BOOKING_ALREADY_CANCELLED", "This booking has already been cancelled");
+  }
+  if (hasStarted(eventStart, now)) {
+    throw new BusinessRuleError(
+      "EVENT_ALREADY_STARTED",
+      "This event has already started, so the booking can no longer be cancelled",
+    );
+  }
+}
