@@ -16,3 +16,10 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (user?.role !== 'admin') return <Navigate to={user ? '/' : '/login'} replace />
   return <>{children}</>
 }
+
+/** For the login and register pages: a logged-in user has nothing to do there. */
+export function GuestOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  if (user) return <Navigate to="/" replace />
+  return <>{children}</>
+}

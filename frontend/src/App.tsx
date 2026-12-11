@@ -1,10 +1,19 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter } from 'react-router-dom'
+import { Toaster } from 'sonner'
+import { AppRoutes } from './AppRoutes'
+import { AuthProvider } from './features/auth/AuthContext'
+import { queryClient } from './lib/queryClient'
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-slate-900">Event Ticket Booking</h1>
-        <p className="mt-2 text-slate-600">Coming soon.</p>
-      </div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+      <Toaster position="top-right" richColors closeButton />
+    </QueryClientProvider>
   )
 }
