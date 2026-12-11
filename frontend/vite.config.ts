@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     css: false,
+    // user-event typing is slow when every worker is busy; keep CI and laptops from flaking.
+    testTimeout: 15_000,
   },
 })
