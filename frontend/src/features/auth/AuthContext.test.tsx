@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { http } from '../../lib/http'
 import { TEST_USER, renderWithProviders, sessionFor } from '../../test/render'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 import { loadSession } from './session'
 
 /** Shows who is logged in and makes an API call on demand. */

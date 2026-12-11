@@ -1,23 +1,48 @@
-import { createContext, useContext, type ReactNode } from 'react'
-import type { User } from '../../types/api'
-import type { LoginInput, RegisterInput } from './api'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { setAuthToken, setUnauthorizedHandler } from '../../lib/http'
+import type { AuthResult } from '../../types/api'
+import * as authApi from './api'
+import { clearSession, loadSession, saveSession } from './session'
+import { AuthContext, type AuthContextValue } from './useAuth'
 
-interface AuthContextValue {
-  user: User | null
-  login(input: LoginInput): Promise<void>
-  register(input: RegisterInput): Promise<void>
-  logout(): void
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
-
+/** Holds the logged-in user, keeps it in localStorage and gives the HTTP client its token. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const value: AuthContextValue = { user: null, login: async () => {}, register: async () => {}, logout: () => {} }
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
+  const queryClient = useQueryClient()
+  const [session, setSession] = useState<AuthResult | null>(() => {
+    const saved = loadSession()
+    setAuthToken(saved?.token ?? null)
+    return saved
+  })
 
-export function useAuth(): AuthContextValue {
-  const value = useContext(AuthContext)
-  if (!value) throw new Error('useAuth must be used inside AuthProvider')
-  return value
+  const start = useCallback((result: AuthResult) => {
+    saveSession(result)
+    setAuthToken(result.token)
+    setSession(result)
+  }, [])
+
+  const logout = useCallback(() => {
+    clearSession()
+    setAuthToken(null)
+    setSession(null)
+    // Cached data belongs to the previous user.
+    queryClient.clear()
+  }, [queryClient])
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout)
+    return () => setUnauthorizedHandler(null)
+  }, [logout])
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user: session?.user ?? null,
+      login: async (input) => start(await authApi.login(input)),
+      register: async (input) => start(await authApi.register(input)),
+      logout,
+    }),
+    [session, start, logout],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
