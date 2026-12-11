@@ -57,12 +57,24 @@ export interface NewBooking {
   status: BookingStatus;
 }
 
-// Stub: not implemented yet (see tests/unit/booking.domain.test.ts).
+/**
+ * Builds the record of a successful booking. The total is fixed now, from the
+ * ticket price at booking time, so later price changes never alter what a
+ * customer was charged.
+ */
 export function placeBooking(input: {
   event: ReservableEvent;
   userId: string;
   tickets: TicketCount;
   now: Date;
 }): NewBooking {
-  return { userId: input.userId, eventId: input.event.id, tickets: 0, totalPriceCents: 0, bookedAt: input.now, status: "cancelled" };
+  const { event, userId, tickets, now } = input;
+  return {
+    userId,
+    eventId: event.id,
+    tickets: tickets.value,
+    totalPriceCents: event.ticketPriceCents * tickets.value,
+    bookedAt: now,
+    status: "confirmed",
+  };
 }
