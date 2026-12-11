@@ -1,8 +1,10 @@
+import { MapPinIcon, RotateCcwIcon, SearchIcon } from 'lucide-react'
 import type { FormEvent } from 'react'
-import { Button } from '../../components/ui/Button'
-import { Field } from '../../components/ui/Field'
-import { SelectField } from '../../components/ui/SelectField'
-import { EVENT_CATEGORIES } from '../../types/api'
+import { FormField } from '@/components/form/FormField'
+import { SelectField } from '@/components/form/SelectField'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EVENT_CATEGORIES } from '@/types/api'
 import type { EventFilters } from './api'
 import { toEventFilters, type FilterFormValues } from './filters'
 
@@ -15,27 +17,30 @@ export function FilterBar({ onSearch }: { onSearch(filters: EventFilters): void 
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      onReset={() => onSearch({})}
-      aria-label="Search events"
-      className="grid gap-4 rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-4"
-    >
-      <Field label="Name" name="name" placeholder="e.g. Rock Night" />
-      <Field label="Venue" name="venue" placeholder="e.g. City Arena" />
-      <SelectField label="Category" name="category" defaultValue="" placeholder="All categories" options={EVENT_CATEGORIES} />
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Min price" name="minPrice" type="number" min={0} step="0.01" />
-        <Field label="Max price" name="maxPrice" type="number" min={0} step="0.01" />
-      </div>
-      <Field label="From" name="fromDate" type="date" />
-      <Field label="To" name="toDate" type="date" />
-      <div className="flex items-end gap-3 sm:col-span-2">
-        <Button type="submit">Search</Button>
-        <Button type="reset" variant="secondary">
-          Reset
-        </Button>
-      </div>
-    </form>
+    <Card className="p-5">
+      <form onSubmit={onSubmit} onReset={() => onSearch({})} aria-label="Search events" className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-[2fr_1.4fr_1fr]">
+          <FormField label="Name" name="name" icon={SearchIcon} placeholder="Search by event name" />
+          <FormField label="Venue" name="venue" icon={MapPinIcon} placeholder="Any venue" />
+          <SelectField label="Category" name="category" defaultValue="" placeholder="All categories" options={EVENT_CATEGORIES} />
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+          <FormField label="From" name="fromDate" type="date" className="max-sm:col-span-2" />
+          <FormField label="To" name="toDate" type="date" className="max-sm:col-span-2" />
+          <FormField label="Min price" name="minPrice" type="number" min={0} step="0.01" placeholder="₹ 0" />
+          <FormField label="Max price" name="maxPrice" type="number" min={0} step="0.01" placeholder="Any" />
+          <div className="col-span-2 flex items-end gap-2 lg:col-span-1">
+            <Button type="submit" className="h-10 flex-1 px-4 lg:flex-none">
+              <SearchIcon aria-hidden="true" />
+              Search
+            </Button>
+            <Button type="reset" variant="ghost" className="h-10 px-3 text-muted-foreground">
+              <RotateCcwIcon aria-hidden="true" />
+              Reset
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Card>
   )
 }

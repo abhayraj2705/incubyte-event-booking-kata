@@ -1,12 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
+import { ArmchairIcon, Loader2Icon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Button } from '../../components/ui/Button'
-import { ErrorAlert } from '../../components/ui/ErrorAlert'
-import { Field } from '../../components/ui/Field'
-import { Modal } from '../../components/ui/Modal'
-import { getErrorMessage } from '../../lib/apiError'
-import type { EventItem } from '../../types/api'
+import { AppDialog } from '@/components/AppDialog'
+import { ErrorAlert } from '@/components/feedback/ErrorAlert'
+import { FormField } from '@/components/form/FormField'
+import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
+import { getErrorMessage } from '@/lib/apiError'
+import type { EventItem } from '@/types/api'
 import { addSeats } from './api'
 import { useRefreshEvents } from './useRefreshEvents'
 
@@ -19,7 +21,9 @@ export function AddSeatsModal({ event, onClose }: { event: EventItem; onClose():
   const adding = useMutation({
     mutationFn: () => addSeats(event.id, seats),
     onSuccess: (updated) => {
-      toast.success(`${updated.name} now has ${updated.seatsAvailable} seats available`)
+      toast.success(`Added ${seats} ${seats === 1 ? 'seat' : 'seats'} to ${updated.name}`, {
+        description: `${updated.seatsAvailable} seats are now available.`,
+      })
       refreshEvents()
       onClose()
     },
@@ -34,28 +38,34 @@ export function AddSeatsModal({ event, onClose }: { event: EventItem; onClose():
   }
 
   return (
-    <Modal title={`Add seats to ${event.name}`} onClose={onClose}>
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <AppDialog
+      title={`Add seats to ${event.name}`}
+      description={`${event.seatsAvailable} ${event.seatsAvailable === 1 ? 'seat is' : 'seats are'} available right now. New seats can be booked immediately.`}
+      onClose={onClose}
+    >
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
         <ErrorAlert message={adding.isError ? getErrorMessage(adding.error) : null} />
-        <p className="text-sm text-slate-600">Currently {event.seatsAvailable} seats available.</p>
-        <Field
+        <FormField
           label="Seats to add"
           type="number"
+          icon={ArmchairIcon}
           min={1}
           step={1}
+          placeholder="e.g. 50"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           error={validationError ?? undefined}
         />
-        <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={adding.isPending}>
+            {adding.isPending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
             Add seats
           </Button>
-        </div>
+        </DialogFooter>
       </form>
-    </Modal>
+    </AppDialog>
   )
 }

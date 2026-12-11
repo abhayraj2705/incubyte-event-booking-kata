@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '../../components/ui/Button'
-import { ErrorAlert } from '../../components/ui/ErrorAlert'
-import { Modal } from '../../components/ui/Modal'
-import { getErrorMessage } from '../../lib/apiError'
-import type { BookingWithEvent } from '../../types/api'
+import { AppDialog } from '@/components/AppDialog'
+import { ErrorAlert } from '@/components/feedback/ErrorAlert'
+import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
+import { getErrorMessage } from '@/lib/apiError'
+import { formatPrice } from '@/lib/format'
+import type { BookingWithEvent } from '@/types/api'
 import { cancelBooking } from './api'
 
 interface CancelBookingModalProps {
@@ -18,7 +21,7 @@ export function CancelBookingModal({ booking, onClose }: CancelBookingModalProps
   const cancellation = useMutation({
     mutationFn: () => cancelBooking(booking.id),
     onSuccess: () => {
-      toast.success('Booking cancelled')
+      toast.success('Booking cancelled', { description: 'Your seats have been released.' })
       onClose()
     },
     // The booking's status and the event's seats may both have changed.
@@ -31,21 +34,26 @@ export function CancelBookingModal({ booking, onClose }: CancelBookingModalProps
   const ticketsLabel = booking.tickets === 1 ? '1 ticket' : `${booking.tickets} tickets`
 
   return (
-    <Modal title="Cancel this booking?" onClose={onClose}>
-      <div className="space-y-4">
-        <ErrorAlert message={cancellation.isError ? getErrorMessage(cancellation.error) : null} />
-        <p className="text-sm text-slate-600">
-          Your {ticketsLabel} for <strong>{booking.event?.name}</strong> will be released for others to book.
-        </p>
-        <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>
-            Keep booking
-          </Button>
-          <Button variant="danger" disabled={cancellation.isPending} onClick={() => cancellation.mutate()}>
-            {cancellation.isPending ? 'Cancelling…' : 'Yes, cancel booking'}
-          </Button>
-        </div>
-      </div>
-    </Modal>
+    <AppDialog
+      title="Cancel this booking?"
+      description={
+        <>
+          Your {ticketsLabel} for <span className="font-medium text-foreground">{booking.event?.name}</span> (
+          {formatPrice(booking.totalPrice)}) will be released for others to book. This cannot be undone.
+        </>
+      }
+      onClose={onClose}
+    >
+      <ErrorAlert message={cancellation.isError ? getErrorMessage(cancellation.error) : null} />
+      <DialogFooter className="gap-2 sm:gap-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Keep booking
+        </Button>
+        <Button type="button" variant="destructive" className="bg-destructive text-white hover:bg-destructive/90" disabled={cancellation.isPending} onClick={() => cancellation.mutate()}>
+          {cancellation.isPending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
+          {cancellation.isPending ? 'Cancelling…' : 'Yes, cancel booking'}
+        </Button>
+      </DialogFooter>
+    </AppDialog>
   )
 }

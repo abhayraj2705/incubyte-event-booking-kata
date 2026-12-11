@@ -1,11 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
+import { ArmchairIcon, CalendarDaysIcon, CalendarPlusIcon, PencilIcon, PlusIcon, Trash2Icon, TicketXIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '../../components/ui/Button'
-import { ErrorAlert } from '../../components/ui/ErrorAlert'
-import { Spinner } from '../../components/ui/Spinner'
-import { getErrorMessage } from '../../lib/apiError'
-import { formatDateTime, formatPrice } from '../../lib/format'
-import type { EventItem } from '../../types/api'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { ErrorAlert } from '@/components/feedback/ErrorAlert'
+import { PageHeader } from '@/components/feedback/PageHeader'
+import { StatCard } from '@/components/feedback/StatCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { getErrorMessage } from '@/lib/apiError'
+import { formatDate, formatPrice, formatTime } from '@/lib/format'
+import type { EventItem } from '@/types/api'
+import { CATEGORY_STYLES } from '../events/categoryStyle'
 import { searchEvents } from '../events/api'
 import { AddSeatsModal } from './AddSeatsModal'
 import { DeleteEventModal } from './DeleteEventModal'
@@ -16,73 +24,94 @@ type OpenDialog =
   | { kind: 'edit' | 'addSeats' | 'delete'; event: EventItem }
   | null
 
+const seatsFormat = new Intl.NumberFormat('en-IN')
+
 /** Admin panel: create, edit and delete events, and add seats. */
 export function AdminEventsPage() {
   // Same query as the dashboard with no filters, so both share one cache entry.
   const events = useQuery({ queryKey: ['events', {}], queryFn: () => searchEvents({}) })
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const close = () => setDialog(null)
+  const newEvent = () => setDialog({ kind: 'create' })
 
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Manage events</h1>
-          <p className="text-sm text-slate-600">Upcoming events, soonest first.</p>
-        </div>
-        <Button onClick={() => setDialog({ kind: 'create' })}>New event</Button>
-      </div>
+    <section className="space-y-8">
+      <PageHeader
+        title="Manage events"
+        description="Upcoming events, soonest first. Create events, adjust details and add seats."
+        actions={
+          <Button onClick={newEvent}>
+            <PlusIcon aria-hidden="true" />
+            New event
+          </Button>
+        }
+      />
 
-      {events.isPending && <Spinner label="Loading events…" />}
+      {events.isSuccess && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard icon={CalendarDaysIcon} label="Upcoming events" value={String(events.data.length)} />
+          <StatCard
+            icon={ArmchairIcon}
+            label="Seats available"
+            value={seatsFormat.format(events.data.reduce((sum, e) => sum + e.seatsAvailable, 0))}
+          />
+          <StatCard
+            icon={TicketXIcon}
+            label="Sold out"
+            value={String(events.data.filter((e) => e.seatsAvailable === 0).length)}
+          />
+        </div>
+      )}
+
+      {events.isPending && (
+        <div role="status" aria-label="Loading events" className="space-y-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-lg" />
+          ))}
+        </div>
+      )}
       {events.isError && <ErrorAlert message={getErrorMessage(events.error)} />}
       {events.isSuccess && events.data.length === 0 && (
-        <p className="rounded-lg bg-white p-8 text-center text-slate-600 shadow-sm ring-1 ring-slate-200">
-          No upcoming events. Create one to get started.
-        </p>
+        <EmptyState
+          icon={CalendarPlusIcon}
+          title="No upcoming events"
+          description="Create the first event so users can start booking."
+          action={
+            <Button onClick={newEvent}>
+              <PlusIcon aria-hidden="true" />
+              New event
+            </Button>
+          }
+        />
       )}
       {events.isSuccess && events.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-slate-200">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3 text-right">Price</th>
-                <th className="px-4 py-3 text-right">Seats</th>
-                <th className="px-4 py-3">
+        <Card className="py-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="pl-5">Event</TableHead>
+                <TableHead>Code</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Seats</TableHead>
+                <TableHead className="pr-5 text-right">
                   <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {events.data.map((event) => (
-                <tr key={event.id}>
-                  <td className="px-4 py-3 font-medium text-slate-900">{event.name}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{event.eventCode}</td>
-                  <td className="px-4 py-3 capitalize text-slate-600">{event.category}</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDateTime(event.dateTime)}</td>
-                  <td className="px-4 py-3 text-right text-slate-900">{formatPrice(event.ticketPrice)}</td>
-                  <td className="px-4 py-3 text-right text-slate-900">{event.seatsAvailable}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="secondary" onClick={() => setDialog({ kind: 'edit', event })}>
-                        Edit
-                      </Button>
-                      <Button variant="secondary" onClick={() => setDialog({ kind: 'addSeats', event })}>
-                        Add seats
-                      </Button>
-                      <Button variant="danger" onClick={() => setDialog({ kind: 'delete', event })}>
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
+                <EventRow
+                  key={event.id}
+                  event={event}
+                  onEdit={() => setDialog({ kind: 'edit', event })}
+                  onAddSeats={() => setDialog({ kind: 'addSeats', event })}
+                  onDelete={() => setDialog({ kind: 'delete', event })}
+                />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       {dialog?.kind === 'create' && <EventFormModal onClose={close} />}
@@ -90,5 +119,62 @@ export function AdminEventsPage() {
       {dialog?.kind === 'addSeats' && <AddSeatsModal event={dialog.event} onClose={close} />}
       {dialog?.kind === 'delete' && <DeleteEventModal event={dialog.event} onClose={close} />}
     </section>
+  )
+}
+
+interface EventRowProps {
+  event: EventItem
+  onEdit(): void
+  onAddSeats(): void
+  onDelete(): void
+}
+
+function EventRow({ event, onEdit, onAddSeats, onDelete }: EventRowProps) {
+  const { icon: CategoryIcon, gradient } = CATEGORY_STYLES[event.category]
+  return (
+    <TableRow>
+      <TableCell className="py-3 pl-5">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-white ${gradient}`}>
+            <CategoryIcon className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-medium">{event.name}</p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {event.category} · {event.venue}
+            </p>
+          </div>
+        </div>
+      </TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground">{event.eventCode}</TableCell>
+      <TableCell className="whitespace-nowrap">
+        <p>{formatDate(event.dateTime)}</p>
+        <p className="text-xs text-muted-foreground">{formatTime(event.dateTime)}</p>
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{formatPrice(event.ticketPrice)}</TableCell>
+      <TableCell className="text-right">
+        {event.seatsAvailable === 0 ? (
+          <Badge variant="destructive">Sold out</Badge>
+        ) : (
+          <span className="tabular-nums">{event.seatsAvailable}</span>
+        )}
+      </TableCell>
+      <TableCell className="pr-5">
+        <div className="flex justify-end gap-1.5">
+          <Button variant="outline" size="sm" onClick={onEdit}>
+            <PencilIcon aria-hidden="true" />
+            Edit
+          </Button>
+          <Button variant="outline" size="sm" onClick={onAddSeats}>
+            <ArmchairIcon aria-hidden="true" />
+            Add seats
+          </Button>
+          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onDelete}>
+            <Trash2Icon aria-hidden="true" />
+            Delete
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   )
 }

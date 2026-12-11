@@ -2,9 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button } from '../../components/ui/Button'
-import { ErrorAlert } from '../../components/ui/ErrorAlert'
-import { Field } from '../../components/ui/Field'
+import { Loader2Icon, LockIcon, MailIcon, UserIcon } from 'lucide-react'
+import { FormField } from '@/components/form/FormField'
+import { ErrorAlert } from '@/components/feedback/ErrorAlert'
+import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '../../lib/apiError'
 import { useAuth } from './useAuth'
 import { AuthCard } from './AuthCard'
@@ -36,27 +37,31 @@ export function RegisterPage() {
   return (
     <AuthCard
       title="Create your account"
+      description="It takes less than a minute. Start booking right away."
       footer={
         <>
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
             Log in
           </Link>
         </>
       }
     >
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
         <ErrorAlert message={apiError} />
-        <Field label="Name" autoComplete="name" error={errors.name?.message} {...register('name')} />
-        <Field label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-        <Field
+        <FormField label="Name" icon={UserIcon} placeholder="Your full name" autoComplete="name" error={errors.name?.message} {...register('name')} />
+        <FormField label="Email" type="email" icon={MailIcon} placeholder="you@example.com" autoComplete="email" error={errors.email?.message} {...register('email')} />
+        <FormField
           label="Password"
           type="password"
+          icon={LockIcon}
           autoComplete="new-password"
+          hint="At least 8 characters."
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
+          {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden="true" />}
           {isSubmitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>

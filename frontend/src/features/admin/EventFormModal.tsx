@@ -2,13 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm, type Resolver } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button } from '../../components/ui/Button'
-import { ErrorAlert } from '../../components/ui/ErrorAlert'
-import { Field } from '../../components/ui/Field'
-import { Modal } from '../../components/ui/Modal'
-import { SelectField } from '../../components/ui/SelectField'
-import { getErrorMessage } from '../../lib/apiError'
-import { EVENT_CATEGORIES, type EventItem } from '../../types/api'
+import { Loader2Icon } from 'lucide-react'
+import { AppDialog } from '@/components/AppDialog'
+import { ErrorAlert } from '@/components/feedback/ErrorAlert'
+import { FormField } from '@/components/form/FormField'
+import { SelectField } from '@/components/form/SelectField'
+import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
+import { getErrorMessage } from '@/lib/apiError'
+import { EVENT_CATEGORIES, type EventItem } from '@/types/api'
 import { createEvent, updateEvent } from './api'
 import {
   createEventSchema,
@@ -59,24 +61,33 @@ export function EventFormModal({ event, onClose }: EventFormModalProps) {
   })
 
   return (
-    <Modal title={event ? `Edit ${event.name}` : 'Create event'} onClose={onClose}>
+    <AppDialog
+      title={event ? `Edit ${event.name}` : 'Create event'}
+      description={
+        event
+          ? 'Update the event details. To change capacity, use “Add seats”.'
+          : 'Fill in the details. Users can book as soon as the event is created.'
+      }
+      onClose={onClose}
+      className="sm:max-w-lg"
+    >
       <form onSubmit={handleSubmit((values) => save.mutate(values))} noValidate className="space-y-4">
         <ErrorAlert message={save.isError ? getErrorMessage(save.error) : null} />
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Event code" error={errors.eventCode?.message} {...register('eventCode')} />
+          <FormField label="Event code" placeholder="e.g. ROCK-2027" error={errors.eventCode?.message} {...register('eventCode')} />
           <SelectField
             label="Category"
-            placeholder="Choose…"
+            placeholder="Select…"
             options={EVENT_CATEGORIES}
             error={errors.category?.message}
             {...register('category')}
           />
         </div>
-        <Field label="Name" error={errors.name?.message} {...register('name')} />
-        <Field label="Venue" error={errors.venue?.message} {...register('venue')} />
-        <Field label="Date and time" type="datetime-local" error={errors.dateTime?.message} {...register('dateTime')} />
+        <FormField label="Name" placeholder="e.g. Rock Night" error={errors.name?.message} {...register('name')} />
+        <FormField label="Venue" placeholder="e.g. City Arena, Mumbai" error={errors.venue?.message} {...register('venue')} />
+        <FormField label="Date and time" type="datetime-local" error={errors.dateTime?.message} {...register('dateTime')} />
         <div className="grid grid-cols-2 gap-4">
-          <Field
+          <FormField
             label="Ticket price"
             type="number"
             min={0}
@@ -85,7 +96,7 @@ export function EventFormModal({ event, onClose }: EventFormModalProps) {
             {...register('ticketPrice')}
           />
           {!event && (
-            <Field
+            <FormField
               label="Seats"
               type="number"
               min={0}
@@ -95,15 +106,16 @@ export function EventFormModal({ event, onClose }: EventFormModalProps) {
             />
           )}
         </div>
-        <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="gap-2 pt-2 sm:gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : 'Save'}
+            {save.isPending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
+            {save.isPending ? 'Saving…' : event ? 'Save changes' : 'Save event'}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
-    </Modal>
+    </AppDialog>
   )
 }

@@ -17,7 +17,7 @@ function renderAdmin() {
 }
 
 async function rowFor(name: string) {
-  return (await screen.findByRole('cell', { name })).closest('tr')!
+  return (await screen.findByText(name, { selector: 'p' })).closest('tr')!
 }
 
 describe('AdminEventsPage', () => {
