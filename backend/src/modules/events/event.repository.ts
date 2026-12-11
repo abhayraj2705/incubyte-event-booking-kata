@@ -47,6 +47,8 @@ export interface EventRepository {
    * first. An event starting exactly at `now` has already started and is excluded.
    */
   search(criteria: EventSearchCriteria, now: Date): Promise<Event[]>;
+  /** Atomically increases the seats. Returns the updated event, or null if it does not exist. */
+  addSeats(id: string, seats: number): Promise<Event | null>;
   /** Returns null if no event has this id. Throws DuplicateEventCodeError on a code clash. */
   update(id: string, changes: EventChanges): Promise<Event | null>;
   /** Returns false if no event has this id. */
@@ -91,6 +93,12 @@ export class MongoEventRepository implements EventRepository {
       { $inc: { seatsAvailable: -tickets } },
       { returnDocument: "after", session: session ?? null },
     );
+    return doc ? toEvent(doc) : null;
+  }
+
+  async addSeats(id: string, seats: number): Promise<Event | null> {
+    // $inc is atomic, so simultaneous additions (and bookings) never overwrite each other.
+    const doc = await EventModel.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats } }, { returnDocument: "after" });
     return doc ? toEvent(doc) : null;
   }
 

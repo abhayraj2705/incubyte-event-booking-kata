@@ -68,3 +68,10 @@ export const searchEventsSchema = z
   });
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+
+/** Body of POST /api/events/:id/add-seats: a whole number of seats to add, at least 1. */
+export const addSeatsSchema = z.object({
+  seats: z.number().int("Seats must be a whole number").min(1, "Add at least 1 seat"),
+});
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

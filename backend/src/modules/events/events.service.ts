@@ -7,7 +7,7 @@ import {
   type EventChanges,
   type EventRepository,
 } from "./event.repository.js";
-import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "./events.schemas.js";
+import type { AddSeatsInput, CreateEventInput, SearchEventsInput, UpdateEventInput } from "./events.schemas.js";
 
 /** Event management use cases. */
 export class EventsService {
@@ -46,6 +46,13 @@ export class EventsService {
       if (error instanceof DuplicateEventCodeError) throw duplicateCode(input.eventCode ?? "");
       throw error;
     }
+  }
+
+  /** Makes more seats available for an event, e.g. when a bigger venue is booked. */
+  async addSeats(id: string, input: AddSeatsInput): Promise<Event> {
+    const updated = await this.events.addSeats(id, input.seats);
+    if (!updated) throw eventNotFound(id);
+    return updated;
   }
 
   async delete(id: string): Promise<void> {
