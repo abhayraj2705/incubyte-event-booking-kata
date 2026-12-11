@@ -1,0 +1,32 @@
+/**
+ * Base class for every expected (business or client) error.
+ *
+ * Services throw these instead of building HTTP responses, so business logic
+ * stays independent of Express. The error-handling middleware turns them into
+ * `{ error: { code, message } }` with the matching HTTP status.
+ */
+export abstract class AppError extends Error {
+  abstract readonly httpStatus: number;
+
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+/** The request is malformed or breaks an input rule (400). */
+export class ValidationError extends AppError {
+  readonly httpStatus = 400;
+
+  constructor(message: string) {
+    super("VALIDATION_ERROR", message);
+  }
+}
+
+/** The request conflicts with existing data, e.g. a duplicate unique value (409). */
+export class ConflictError extends AppError {
+  readonly httpStatus = 409;
+}

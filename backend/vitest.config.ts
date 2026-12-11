@@ -7,6 +7,9 @@ export default defineConfig({
     env: { NODE_ENV: "test" },
     // Integration tests share one real MongoDB test database, so files run one at a time.
     fileParallelism: false,
+    // The first run against a fresh database creates collections and unique indexes,
+    // which can take longer than the 10s default (notably in CI).
+    hookTimeout: 30_000,
     setupFiles: ["tests/helpers/setup.ts"],
     coverage: {
       provider: "v8",

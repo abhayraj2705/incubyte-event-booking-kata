@@ -1,28 +1,50 @@
 import cors from "cors";
 import express, { type Express } from "express";
+import { env } from "./config/env.js";
+import { AuthController } from "./modules/auth/auth.controller.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
+import { AuthService } from "./modules/auth/auth.service.js";
+import { MongoUserRepository } from "./modules/auth/user.repository.js";
 import { systemClock, type Clock } from "./shared/clock.js";
+import { errorHandler } from "./shared/http/errorHandler.js";
 
 /** Everything the app needs from the outside world, injected so tests can swap it. */
 export interface AppDependencies {
   clock: Clock;
   corsOrigin: string;
+  jwtSecret: string;
+  jwtExpiresIn: string;
 }
 
 /**
- * Composition root: builds the Express app from its dependencies.
- * server.ts uses it for production; tests build their own instance.
+ * Composition root: builds the Express app and wires repositories, services and
+ * controllers together by hand. server.ts uses it for production; tests build
+ * their own instance.
  */
-export function createApp(deps: Partial<AppDependencies> = {}): Express {
-  // `clock` will be handed to the services as features are added.
-  const { corsOrigin }: AppDependencies = { clock: systemClock, corsOrigin: "*", ...deps };
+export function createApp(overrides: Partial<AppDependencies> = {}): Express {
+  // `clock` will be handed to the services that need time as features are added.
+  const deps: AppDependencies = {
+    clock: systemClock,
+    corsOrigin: "*",
+    jwtSecret: env.jwtSecret,
+    jwtExpiresIn: env.jwtExpiresIn,
+    ...overrides,
+  };
+
+  const authService = new AuthService(new MongoUserRepository(), {
+    jwtSecret: deps.jwtSecret,
+    jwtExpiresIn: deps.jwtExpiresIn,
+  });
 
   const app = express();
-  app.use(cors({ origin: corsOrigin }));
+  app.use(cors({ origin: deps.corsOrigin }));
   app.use(express.json());
 
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+  app.use("/api/auth", authRoutes(new AuthController(authService)));
 
+  app.use(errorHandler);
   return app;
 }
