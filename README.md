@@ -15,8 +15,17 @@ Users register, browse upcoming events, search and filter them, book tickets and
 
 **Status:** 284 passing tests (200 backend, 84 frontend), 95.7% backend statement coverage. See the [test report](docs/test-report.md).
 
+## Live demo
+
+- **Web app:** https://incubyte-event-booking-kata.vercel.app (Vercel)
+- **API:** https://event-api.140.238.245.54.sslip.io/api (Docker on a Linux VM, behind Caddy with HTTPS). Try `GET /api/health`.
+- **Demo user:** `demo@example.com` / `DemoUser@2026`. You can also register your own account.
+
+Admin access is not public. The admin account is created on the server with `seed:admin`.
+
 ## Contents
 
+- [Live demo](#live-demo)
 - [Screenshots](#screenshots)
 - [Getting started](#getting-started)
 - [Running the tests](#running-the-tests)
