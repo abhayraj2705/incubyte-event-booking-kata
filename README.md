@@ -22,6 +22,7 @@ Users register, browse upcoming events, search and filter them, book tickets and
 - [Running the tests](#running-the-tests)
 - [API reference](#api-reference)
 - [Architecture and design decisions](#architecture-and-design-decisions)
+- [Deployment](#deployment)
 - [How TDD was followed](#how-tdd-was-followed)
 - [My AI usage](#my-ai-usage)
 - [Future work](#future-work)
@@ -286,6 +287,21 @@ The brief left these decisions open, so they are my own choices:
   - A 401 logs the user out.
   - The UI uses shadcn/ui components on Tailwind CSS.
 
+## Deployment
+
+The API ships as a Docker image (`backend/Dockerfile`). `deploy/docker-compose.yml` runs it on a single server together with a private MongoDB replica set.
+
+```bash
+cd deploy
+cp .env.example .env        # set JWT_SECRET, ADMIN_PASSWORD, CORS_ORIGIN
+docker compose up -d --build
+docker compose exec api npx tsx scripts/seed-admin.ts
+docker compose exec api npx tsx scripts/seed-events.ts   # optional demo data
+```
+
+- MongoDB is not published on the host.
+- The API listens on `127.0.0.1:${API_PORT}` (default 5100), so put a reverse proxy with HTTPS in front of it. For example, Caddy: `api.example.com { reverse_proxy 127.0.0.1:5100 }`.
+
 ## How TDD was followed
 
 The commit history shows the red → green → refactor cycle:
@@ -317,7 +333,7 @@ Run `git log --oneline` to follow it from the walking skeleton through auth, eve
 ## Future work
 
 - **Payments.** Add a `pending_payment` booking state that holds the seats for a few minutes. Confirm the booking only when a payment provider (for example Razorpay or Stripe) reports success through a verified webhook. Release the seats automatically if the hold expires. The integer-cents money model and the transactional seat updates already support this.
-- **Deployment.** MongoDB Atlas for the database, the API on Render, the web app on Vercel.
+- **Frontend hosting.** Serve the built web app (for example on Vercel or behind the same reverse proxy).
 - Pagination for the events and bookings lists.
 - Refresh tokens and an httpOnly-cookie session instead of a token in localStorage.
 - Email confirmations for bookings and cancellations.
