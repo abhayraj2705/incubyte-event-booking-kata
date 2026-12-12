@@ -5,4 +5,4 @@ Only credentials, personal information and local file paths are redacted.
 
 | File | Tool | Purpose |
 |---|---|---|
-| _to be added_ | | |
+| [2026-12-12-024853-this-session-is-being-continued-from-a-previous-c.txt](2026-12-12-024853-this-session-is-being-continued-from-a-previous-c.txt) | Claude Code (Claude Opus 5.5), `/export` | Final session: test report, README, and checks before submission. It opens with Claude Code's automatic summary of the earlier conversation. |

@@ -1,0 +1,581 @@
+  ⎿  Referenced file ..\..\<user>\AppData\Local\Temp\claude\s\530192863787\scr
+     atchpad\serve-spa.mjs
+  ⎿  Referenced file ..\..\<user>\AppData\Local\Temp\claude\42588be250d58fb7\d
+     df02049-2f7b-4098-a017-9c5af08299e9\tasks\bz0v50mut.output
+  ⎿  Referenced file ..\..\<user>\AppData\Local\Temp\claude\42588be250d58fb7\d
+     df02049-2f7b-4098-a017-9c5af08299e9\tasks\btif9myn8.output
+  ⎿  Referenced file backend\src\modules\events\seedEvents.ts
+  ⎿  Referenced file frontend\src\features\admin\DeleteEventModal.tsx
+
+● The path containing a space slipped past my regex, and it's not clear yet
+  whether the coverage folders are git-ignored. Checking both:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Both are fine: the paths are redacted and coverage/ is already ignored. Next
+  I'll build the test report from the captured output.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Assembling the report and stripping the leftover ANSI colour codes:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The script is actually named coverage, not test:coverage, so I'm fixing the
+  commands in the report and then committing:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The test report is committed. Next is the README, so I'm gathering the facts
+  it needs:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The memory says ARCHITECTURE.md is the source of truth, but there's no such
+  file at the root or in docs/. I'm searching for it and reading the routes and
+  error codes:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● ARCHITECTURE.md isn't in the repo, so the memory pointing to it is out of
+  date; I'll work from the code instead. Reading the schemas, errors and
+  controllers for the API reference:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I need the response shapes and how the code handles concurrency:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Before writing, I'm checking a few rules so the API reference is accurate:
+  search matching, the delete rule, and the auth response shape:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I have what I need. Checking the screenshot filenames, then writing the
+  README:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(README.md)
+  ⎿  Added 315 lines, removed 7 lines
+        2 
+        3  A full-stack event ticket booking system built test-first for
+           the Incubyte TDD kata.
+        4 
+        5 -**Stack:** MongoDB · Express · React · Node.js, written in Typ
+          -eScript.                                                      
+        5 +Users register, browse upcoming events, search and filter them
+          +, book tickets and cancel their bookings. Admins create, edit 
+          +and delete events and add seats.                              
+        6 
+        7 -> Work in progress. Full documentation (architecture, setup, A
+          -PI reference, screenshots, test report and "My AI Usage") will
+          - be added as the project develops.                            
+        7 +**Stack:** MongoDB · Express · React · Node.js, all in TypeScr
+          +ipt.                                                          
+        8 
+        9 -## Quick start                                                
+        9 +| | |                                                         
+       10 +|---|---|                                                     
+       11 +| Backend | Node.js, Express 5, Mongoose 9, zod 4, JWT, bcrypt
+          + |                                                            
+       12 +| Frontend | React 19, Vite, TanStack Query 5, React Router 7,
+          + react-hook-form, Tailwind CSS 4, shadcn/ui |                 
+       13 +| Database | MongoDB 7, run as a single-node replica set so mu
+          +lti-document transactions work |                              
+       14 +| Tests | Vitest, Supertest against a real MongoDB, Testing Li
+          +brary |                                                       
+       15 
+       11 -Prerequisites: Node.js 20+, Docker.                           
+       16 +**Status:** 284 passing tests (200 backend, 84 frontend), 95.7
+          +% backend statement coverage. See the [test report](docs/test-
+          +report.md).                                                   
+       17 
+       18 +## Contents                                                   
+       19 +                                                              
+       20 +- [Screenshots](#screenshots)                                 
+       21 +- [Getting started](#getting-started)                         
+       22 +- [Running the tests](#running-the-tests)                     
+       23 +- [API reference](#api-reference)                             
+       24 +- [Architecture and design decisions](#architecture-and-design
+          +-decisions)                                                   
+       25 +- [How TDD was followed](#how-tdd-was-followed)               
+       26 +- [My AI usage](#my-ai-usage)                                 
+       27 +- [Future work](#future-work)                                 
+       28 +                                                              
+       29 +## Screenshots                                                
+       30 +                                                              
+       31 +| Sign in | Upcoming events |                                 
+       32 +|---|---|                                                     
+       33 +| ![Sign in](docs/screenshots/01-login.png) | ![Dashboard](doc
+          +s/screenshots/02-dashboard.png) |                             
+       34 +                                                              
+       35 +| Book tickets | My bookings |                                
+       36 +|---|---|                                                     
+       37 +| ![Book tickets](docs/screenshots/03-book-tickets.png) | ![My
+          + bookings](docs/screenshots/04-my-bookings.png) |             
+       38 +                                                              
+       39 +| Admin: manage events | Admin: form validation |             
+       40 +|---|---|                                                     
+       41 +| ![Admin events](docs/screenshots/05-admin-events.png) | ![Cr
+          +eate event validation](docs/screenshots/06-admin-create-valida
+          +tion.png) |                                                   
+       42 +                                                              
+       43 +| Delete blocked by bookings | Mobile |                       
+       44 +|---|---|                                                     
+       45 +| ![Delete blocked](docs/screenshots/07-delete-blocked-by-book
+          +ings.png) | ![Mobile dashboard](docs/screenshots/08-mobile-das
+          +hboard.png) |                                                 
+       46 +                                                              
+       47 +## Getting started                                            
+       48 +                                                              
+       49 +### Prerequisites                                             
+       50 +                                                              
+       51 +- Node.js 20 or newer                                         
+       52 +- Docker, for MongoDB. To use your own MongoDB instead, it mus
+          +t run as a replica set because bookings use transactions.     
+       53 +                                                              
+       54 +### 1. Install and start MongoDB                              
+       55 +                                                              
+       56  ```bash
+       14 -npm run setup     # install backend + frontend deps and start 
+          -MongoDB                                                       
+       15 -npm run dev       # run backend and frontend together         
+       16 -npm test          # run all test suites                       
+       57 +npm run setup                                                 
+       58  ```
+       59 +                                                              
+       60 +This installs the root, backend and frontend dependencies. It 
+          +then starts MongoDB 7 in Docker (`docker compose up -d --wait`
+          +) and initialises the `rs0` replica set.                      
+       61 +                                                              
+       62 +### 2. Configure environment variables                        
+       63 +                                                              
+       64 +```bash                                                       
+       65 +cp backend/.env.example backend/.env                          
+       66 +cp frontend/.env.example frontend/.env                        
+       67 +```                                                           
+       68 +                                                              
+       69 +Then edit `backend/.env`:                                     
+       70 +                                                              
+       71 +| Variable | Purpose |                                        
+       72 +|---|---|                                                     
+       73 +| `PORT` | API port (default `5000`) |                        
+       74 +| `MONGO_URI` | Development database |                        
+       75 +| `MONGO_URI_TEST` | Database used by the integration tests; i
+          +t is wiped between tests |                                    
+       76 +| `JWT_SECRET` | Secret for signing tokens: **set a long rando
+          +m value** |                                                   
+       77 +| `JWT_EXPIRES_IN` | Token lifetime, for example `1d` |       
+       78 +| `CORS_ORIGIN` | The frontend's origin (default `http://local
+          +host:5173`) |                                                 
+       79 +| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only by
+          + `npm run seed:admin` |                                       
+       80 +                                                              
+       81 +`frontend/.env` holds one value, `VITE_API_URL`, which default
+          +s to `http://localhost:5000/api`.                             
+       82 +                                                              
+       83 +### 3. Create the admin and some demo events                  
+       84 +                                                              
+       85 +```bash                                                       
+       86 +npm --prefix backend run seed:admin    # creates the admin fro
+          +m ADMIN_* in backend/.env                                     
+       87 +npm --prefix backend run seed:events   # adds 8 upcoming demo 
+          +events                                                        
+       88 +```                                                           
+       89 +                                                              
+       90 +Both scripts can safely be run again: an existing admin or eve
+          +nt code is skipped.                                           
+       91 +                                                              
+       92 +The demo events cover every category and the interesting state
+          +s: a sold-out event, events with only a few seats left, and on
+          +e that starts within a couple of hours.                       
+       93 +                                                              
+       94 +### 4. Run the app                                            
+       95 +                                                              
+       96 +```bash                                                       
+       97 +npm run dev                                                   
+       98 +```                                                           
+       99 +                                                              
+      100 +This runs the API on http://localhost:5000 and the web app on 
+          +http://localhost:5173.                                        
+      101 +                                                              
+      102 +Sign in with the admin account from step 3, or register a norm
+          +al user from the sign-up page.                                
+      103 +                                                              
+      104 +### All scripts                                               
+      105 +                                                              
+      106 +| Where | Command | What it does |                            
+      107 +|---|---|---|                                                 
+      108 +| root | `npm run setup` | Install everything and start MongoD
+          +B |                                                           
+      109 +| root | `npm run dev` | Run API and web app together |       
+      110 +| root | `npm test` | Run backend and frontend tests |        
+      111 +| root | `npm run typecheck` | Type-check both apps |         
+      112 +| root | `npm run db:up` / `db:down` | Start / stop MongoDB | 
+      113 +| backend | `npm run coverage` | Backend tests with coverage |
+      114 +| backend | `npm run build` && `npm start` | Production build 
+          +and start |                                                   
+      115 +| backend | `npm run seed:admin` / `seed:events` | Seed the ad
+          +min / demo events |                                           
+      116 +| frontend | `npm run coverage` | Frontend tests with coverage
+          + |                                                            
+      117 +| frontend | `npm run build` | Production build into `frontend
+          +/dist` |                                                      
+      118 +                                                              
+      119 +## Running the tests                                          
+      120 +                                                              
+      121 +```bash                                                       
+      122 +npm test                          # everything (MongoDB must b
+          +e running)                                                    
+      123 +npm --prefix backend run coverage                             
+      124 +npm --prefix frontend run coverage                            
+      125 +```                                                           
+      126 +                                                              
+      127 +The backend tests:                                            
+      128 +                                                              
+      129 +- run against a real MongoDB replica set, not mocks, so they a
+          +lso exercise transactions, unique indexes and atomic updates; 
+      130 +- control time with an injected `FixedClock`, so rules such as
+          + "an event that has started cannot be booked" are tested exact
+          +ly at the boundary.                                           
+      131 +                                                              
+      132 +The frontend tests render real pages with Testing Library and 
+          +stub only the HTTP layer.                                     
+      133 +                                                              
+      134 +GitHub Actions runs both suites on every push. The latest resu
+          +lts and coverage are in [docs/test-report.md](docs/test-report
+          +.md).                                                         
+      135 +                                                              
+      136 +## API reference                                              
+      137 +                                                              
+      138 +The base URL is `/api`. Every endpoint except register, login 
+          +and health needs an `Authorization: Bearer <token>` header. Re
+          +quest and response bodies are JSON.                           
+      139 +                                                              
+      140 +### Endpoints                                                 
+      141 +                                                              
+      142 +| Method | Path | Who | Success | Description |               
+      143 +|---|---|---|---|---|                                         
+      144 +| `GET` | `/health` | anyone | 200 | Liveness check |         
+      145 +| `POST` | `/auth/register` | anyone | 201 | Create a user acc
+          +ount; returns `{ user, token }` |                             
+      146 +| `POST` | `/auth/login` | anyone | 200 | Returns `{ user, tok
+          +en }` |                                                       
+      147 +| `GET` | `/events` | user | 200 | Upcoming events, soonest fi
+          +rst |                                                         
+      148 +| `GET` | `/events/search` | user | 200 | Filter upcoming even
+          +ts (see below) |                                              
+      149 +| `POST` | `/events` | admin | 201 | Create an event |        
+      150 +| `PUT` | `/events/:id` | admin | 200 | Update an event's deta
+          +ils (not its seats) |                                         
+      151 +| `POST` | `/events/:id/add-seats` | admin | 200 | Add seats: 
+          +`{ "seats": 50 }` |                                           
+      152 +| `DELETE` | `/events/:id` | admin | 204 | Delete an event tha
+          +t has no confirmed bookings |                                 
+      153 +| `POST` | `/events/:id/book` | user | 201 | Book tickets: `{ 
+          +"tickets": 2 }` |                                             
+      154 +| `GET` | `/bookings/me` | user | 200 | The caller's bookings 
+          +with their events, newest first |                             
+      155 +| `POST` | `/bookings/:id/cancel` | owner | 200 | Cancel a boo
+          +king and release its seats |                                  
+      156 +                                                              
+      157 +### Shapes                                                    
+      158 +                                                              
+      159 +```jsonc                                                      
+      160 +// User (inside { user, token })                              
+      161 +{ "id": "…", "name": "Asha", "email": "asha@example.com", "rol
+          +e": "user" }   // role: "user" | "admin"                      
+      162 +                                                              
+      163 +// Event                                                      
+      164 +{                                                             
+      165 +  "id": "…", "eventCode": "ROCK-NIGHT", "name": "Rock Night", 
+          +"venue": "Phoenix Arena",                                     
+      166 +  "category": "concert",                 // concert | conferen
+          +ce | sports | theatre                                         
+      167 +  "dateTime": "2027-01-20T14:30:00.000Z",                     
+      168 +  "ticketPrice": 1499.5,                 // currency units, at
+          + most 2 decimals                                              
+      169 +  "seatsAvailable": 240                                       
+      170 +}                                                             
+      171 +                                                              
+      172 +// Booking                                                    
+      173 +{                                                             
+      174 +  "id": "…", "eventId": "…", "tickets": 2, "totalPrice": 2999,
+      175 +  "bookedAt": "…", "status": "confirmed", // or "cancelled" (t
+          +hen cancelledAt is set)                                       
+      176 +  "event": { /* Event, only in GET /bookings/me */ }          
+      177 +}                                                             
+      178 +```                                                           
+      179 +                                                              
+      180 +### Validation rules                                          
+      181 +                                                              
+      182 +**Register**                                                  
+      183 +                                                              
+      184 +- `name` is required.                                         
+      185 +- `email` must be a valid email; it is stored lower-cased.    
+      186 +- `password` must be at least 8 characters.                   
+      187 +                                                              
+      188 +**Create an event**                                           
+      189 +                                                              
+      190 +- `eventCode`: 3–20 letters, digits or hyphens. It is stored u
+          +pper-cased and must be unique.                                
+      191 +- `name` and `venue` are required.                            
+      192 +- `category` must be one of the four categories.              
+      193 +- `dateTime` is an ISO 8601 date-time with an offset.         
+      194 +- `ticketPrice` is 0 or more, with at most 2 decimals.        
+      195 +- `seatsAvailable` is a whole number, 0 or more.              
+      196 +                                                              
+      197 +**Update an event**                                           
+      198 +                                                              
+      199 +- Takes any subset of the create fields except `seatsAvailable
+          +`.                                                            
+      200 +- Sending `seatsAvailable` is rejected. Seats only change thro
+          +ugh bookings, cancellations and add-seats, so the count can ne
+          +ver drift.                                                    
+      201 +                                                              
+      202 +**Search**                                                    
+      203 +                                                              
+      204 +All query parameters are optional:                            
+      205 +                                                              
+      206 +- `name` and `venue` match case-insensitive substrings;       
+      207 +- `category` must match exactly;                              
+      208 +- `from` and `to` bound the date, inclusive;                  
+      209 +- `minPrice` and `maxPrice` bound the price, inclusive.       
+      210 +                                                              
+      211 +An inverted range is rejected. Past events are never returned.
+      212 +                                                              
+      213 +**Book**                                                      
+      214 +                                                              
+      215 +- `tickets` must be a JSON integer of 1 or more.              
+      216 +- The event must not have started, and must have enough seats.
+      217 +                                                              
+      218 +**Cancel**                                                    
+      219 +                                                              
+      220 +- Only the owner can cancel.                                  
+      221 +- The booking must still be confirmed, and the event must not 
+          +have started.                                                 
+      222 +                                                              
+      223 +### Errors                                                    
+      224 +                                                              
+      225 +Every error has the same shape:                               
+      226 +                                                              
+      227 +```json                                                       
+      228 +{ "error": { "code": "INSUFFICIENT_SEATS", "message": "Only 3 
+          +seats are left" } }                                           
+      229 +```                                                           
+      230 +                                                              
+      231 +| Status | Codes |                                            
+      232 +|---|---|                                                     
+      233 +| 400 | `VALIDATION_ERROR`, `INVALID_ID`, `INVALID_TICKET_COUN
+          +T`, `EVENT_SOLD_OUT`, `INSUFFICIENT_SEATS`, `EVENT_ALREADY_STA
+          +RTED`, `BOOKING_ALREADY_CANCELLED` |                          
+      234 +| 401 | `AUTH_REQUIRED`, `INVALID_TOKEN`, `INVALID_CREDENTIALS
+          +` |                                                           
+      235 +| 403 | `ADMIN_ONLY`, `NOT_BOOKING_OWNER` |                   
+      236 +| 404 | `EVENT_NOT_FOUND`, `BOOKING_NOT_FOUND` |              
+      237 +| 409 | `EMAIL_ALREADY_REGISTERED`, `DUPLICATE_EVENT_CODE`, `E
+          +VENT_HAS_BOOKINGS` |                                          
+      238 +| 500 | `INTERNAL_ERROR`: a generic message; details are logge
+          +d, never returned |                                           
+      239 +                                                              
+      240 +The frontend shows the `message` to the user and uses the `cod
+          +e` where it needs to react differently.                       
+      241 +                                                              
+      242 +## Architecture and design decisions                          
+      243 +                                                              
+      244 +```                                                           
+      245 +backend/src                                                   
+      246 +├── app.ts                 composition root: wires repositorie
+          +s → services → controllers                                    
+      247 +├── config/                env loading and validation         
+      248 +├── shared/                clock, money, transactions, AppErro
+          +r classes, HTTP middleware                                    
+      249 +└── modules/                                                  
+      250 +    ├── auth/              register, login, JWT, admin seeding
+      251 +    ├── events/            CRUD, search, add-seats, demo seedi
+          +ng                                                            
+      252 +    └── bookings/          booking domain rules, book, cancel,
+          + my bookings                                                  
+      253 +frontend/src                                                  
+      254 +├── components/            shadcn/ui primitives + app-level la
+          +yout, form and feedback components                            
+      255 +├── features/              auth, events, bookings, admin: each
+          + with its pages, API calls and tests                          
+      256 +└── lib/                   HTTP client, formatting, query clie
+          +nt                                                            
+      257 +```                                                           
+      258 +                                                              
+      259 +Each backend module is layered as follows:                    
+      260 +                                                              
+      261 +- **Routes** apply authentication and zod validation.         
+      262 +- **Controllers** translate HTTP into service calls and map re
+          +sults to responses.                                           
+      263 +- **Services** hold the use cases.                            
+      264 +- **Repository interfaces** hide Mongoose behind ports.       
+      265 +                                                              
+      266 +Business rules such as "can this booking be placed?" are pure 
+          +functions in `booking.domain.ts`, which keeps them fast to uni
+          +t-test.                                                       
+      267 +                                                              
+      268 +The brief left these decisions open, so they are my own choice
+          +s:                                                            
+      269 +                                                              
+      270 +- **MERN in TypeScript.** One language across both apps, and t
+          +ypes shared in spirit between the API responses and the fronte
+          +nd `types/api.ts`.                                            
+      271 +- **Repository layer and dependency injection.** Services depe
+          +nd on interfaces, not on Mongoose. Services are unit-tested wi
+          +th in-memory fakes; repositories are tested against the real d
+          +atabase. The clock is injected too, so time-dependent rules ar
+          +e deterministic in tests.                                     
+      272 +- **Concurrency-safe seat counts.** Booking decrements seats w
+          +ith one conditional, atomic update (`seatsAvailable >= tickets
+          +` and the event not yet started), inside a MongoDB transaction
+          + that also writes the booking.                                
+      273 +  - Two people racing for the last seat can never both succeed
+          +.                                                             
+      274 +  - Seats can never go negative.                              
+      275 +  - Cancellation, add-seats and delete use the same approach. 
+      276 +  - This is why MongoDB runs as a replica set.                
+      277 +- **Money as integer cents.** Prices are stored as whole cents
+          +, and a booking snapshots its total at booking time. Changing 
+          +an event's price later does not alter past bookings, and there
+          + is no floating-point drift. The API exposes normal decimal am
+          +ounts.                                                        
+      278 +- **INR currency.** The brief names no currency. The UI format
+          +s prices as Indian rupees (`en-IN`).                          
+      279 +- **Fixed category list.** Categories are `concert`, `conferen
+          +ce`, `sports` and `theatre`, validated on both sides, so the U
+          +I can offer a filter and consistent styling.                  
+      280 +- **Admins are seeded, not self-registered.** Registration alw
+          +ays creates a `user`. The first admin comes from `npm run seed
+          +:admin`, so no public endpoint can grant admin rights.        
+      281 +- **One error format** with stable machine-readable codes. Unk
+          +nown errors become a generic 500 so internals never leak.     
+      282 +- **Deletion is blocked while confirmed bookings exist** (409 
+          +`EVENT_HAS_BOOKINGS`). Silently cancelling customers' tickets 
+          +would be surprising. Cancelled bookings do not block deletion.
+      283 +- **Frontend:**                                               
+      284 +  - TanStack Query handles server state; react-hook-form with 
+          +zod handles forms, mirroring the backend rules.               
+      285 +  - Route guards cover guests, users and admins.              
+      286 +  - A 401 logs the user out.                                  
+      287 +  - The UI uses shadcn/ui components on Tailwind CSS.         
+      288 +                                                              
+      289 +## How TDD was followed                                       
+      290 +                                                              
+      291 +The commit history shows the red → green → refactor cycle:    
+      292 +                                                              
+      293 +- `test(...)` commits add failing tests;                      
+      294 +- `feat(...)` commits make them pass;                         
+      295 +- `refactor(...)` commits tidy up with the tests green.       
+      296 +                                                              
+      297 +Run `git log --oneline` to follow it from the walking skeleton
+          + through auth, events, bookings and admin to the frontend.    
+      298 +                                                              
+      299 +## My AI usage                                                
+      300 +                                                              
+      301 +**Tool:** Claude Code (Anthropic's CLI agent), running Claude 
+          +Opus 5.5, used for the whole project. Every commit it helped w
+          +rite carries a `Co-Authored-By: Claude` trailer. The raw, uned
+          +ited chat history is in [`prompts/`](prompts/README.md).      
+      302 +                                                              
+      303 +**How I used it:**                                            
+      304 +                                                              
+      305 +- **Planning.** I chose the stack (TypeScript MERN) and the sc
+          +ope. I worked with the AI on the architecture, the API contrac
+          +t and the design decisions above before writing code.         
+      306 +- **Test-first implementation.** For each feature, the AI prop
+          +osed the failing tests first. I reviewed them, then it wrote t
+          +he minimum code to pass them and refactored. Each step was com
+          +mitted separately so the TDD cycle stays visible.             
+      307 +- **Debugging.** The AI helped diagnose test timeouts, tooling
+          + conflicts (Vite, TypeScript 7, shadcn CLI) and layout bugs. I
+          +t checked fixes by running the test suites and by driving the 
+          +app in a real browser.                                        
+      308 +- **UI.** I asked for a more professional design. The AI moved
+          + the UI to shadcn/ui, and I reviewed it through screenshots.  
+      309 +- **Documentation.** The AI drafted this README and the test r
+          +eport from the actual code and test output; I reviewed them.  
+      310 +                                                              
+      311 +**My reflection:**                                            
+      312 +                                                              
+      313 +- The AI made it practical to keep strict TDD discipline, and 
+          +to cover edge cases I might otherwise have skipped: concurrenc
+          +y, time boundaries, ownership checks.                         
+      314 +- I still had to steer it: choose the scope, reject over-engin
+          +eering, and check that the tests described the behaviour I act
+          +ually wanted.                                                 
+      315 +- Every change was run against the real test suites before it 
+          +was committed.                                                
+      316 +                                                              
+      317 +## Future work                                                
+      318 +                                                              
+      319 +- **Payments.** Add a `pending_payment` booking state that hol
+          +ds the seats for a few minutes. Confirm the booking only when 
+          +a payment provider (for example Razorpay or Stripe) reports su
+          +ccess through a verified webhook. Release the seats automatica
+          +lly if the hold expires. The integer-cents money model and the
+          + transactional seat updates already support this.             
+      320 +- **Deployment.** MongoDB Atlas for the database, the API on R
+          +ender, the web app on Vercel.                                 
+      321 +- Pagination for the events and bookings lists.               
+      322 +- Refresh tokens and an httpOnly-cookie session instead of a t
+          +oken in localStorage.                                         
+      323 +- Email confirmations for bookings and cancellations.         
+      324 +- A waitlist for sold-out events.                             
+      325 +- End-to-end browser tests (Playwright) in CI.                
+
+● Checking two claims in the README against the repo: that a CI workflow exists,
+  and the exact text of the example error message:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I'm updating the examples in the README to match the real data, then
+  committing:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The README is committed. Last item before payments is the prompts/ export. The
+  raw history is the Claude Code session transcripts, so I'm checking what's
+  there:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+∷ Opus 5.5's safeguards stopped the response above · continuing once
+  with that noted
+
+● I've committed the test report and the full README. I've stopped the prompts/
+  chat-history export: it was blocked partway through, so prompts/README.md
+  still has its placeholder row.
+
+  Committed:
+  - 00ed4c2 test report (docs/test-report.md): the backend's 200 tests and the
+    frontend's 84 all pass, with coverage tables and every test listed. Local
+    paths are replaced with <repo>.
+
+  |          | Statements | Branches | Functions | Lines  |
+  |----------|------------|----------|-----------|--------|
+  | Backend  | 95.69%     | 81.70%   | 99.13%    | 96.85% |
+  | Frontend | 89.09%     | 91.61%   | 82.90%    | 88.80% |
+
+  - 1d1d933 README (README.md): screenshots, setup and scripts, an API reference
+    built from the code (endpoints, response shapes, validation rules, error
+    codes by status), architecture and design decisions, how TDD was followed,
+    "My AI usage", and future work including a design for payments.
+
+  Needs you:
+  - "My AI usage": I drafted it, including a "My reflection" part written as
+    you. It's meant to be your own account, so please rewrite it in your words.
+  - Chat history export: please export it yourself. In Claude Code, run /export
+    to save the conversation, then save it into prompts/. Before committing,
+    remove your email and local paths (C:\Users\...). Once the file is there, I
+    can fill in the table in prompts/README.md.
+  - Leftover account: earlier, while taking screenshots, I accidentally created
+    a demo user, asha@demo.example.com, in your development database. No
+    bookings were made. Delete it if you don't want it.
+
+  Next on the list is payments, which you wanted last; deployment is optional
+  and would need your own Atlas, Render and Vercel accounts.
