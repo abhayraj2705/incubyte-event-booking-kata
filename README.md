@@ -58,7 +58,7 @@ Admin access is not public. The admin account is created on the server with `see
 
 ### Prerequisites
 
-- Node.js 20 or newer
+- Node.js 22 (the version CI and the Docker image use; 20.19 or newer also works)
 - Docker, for MongoDB. To use your own MongoDB instead, it must run as a replica set because bookings use transactions.
 
 ### 1. Install and start MongoDB
@@ -298,6 +298,13 @@ The brief left these decisions open, so they are my own choices:
 
 ## Deployment
 
+The live demo runs in two parts:
+
+- **API:** a Docker container on a Linux VM, with MongoDB beside it. Caddy terminates HTTPS in front of it.
+- **Web app:** a static build on Vercel.
+
+### API
+
 The API ships as a Docker image (`backend/Dockerfile`). `deploy/docker-compose.yml` runs it on a single server together with a private MongoDB replica set.
 
 ```bash
@@ -310,6 +317,15 @@ docker compose exec api npx tsx scripts/seed-events.ts   # optional demo data
 
 - MongoDB is not published on the host.
 - The API listens on `127.0.0.1:${API_PORT}` (default 5100), so put a reverse proxy with HTTPS in front of it. For example, Caddy: `api.example.com { reverse_proxy 127.0.0.1:5100 }`.
+- Set `CORS_ORIGIN` to the web app's URL. The API only accepts browser requests from that origin.
+
+### Web app
+
+The frontend deploys to Vercel with the project root set to `frontend/`:
+
+- **Build:** `npm run build`; the output is in `dist`.
+- **Environment variable:** set `VITE_API_URL` to the public API URL, for example `https://api.example.com/api`. Vite bakes this value in at build time, so redeploy after changing it.
+- **Routing:** `frontend/vercel.json` rewrites every path to `index.html`, so direct links such as `/bookings` work.
 
 ## How TDD was followed
 
@@ -342,7 +358,6 @@ Run `git log --oneline` to follow it from the walking skeleton through auth, eve
 ## Future work
 
 - **Payments.** Add a `pending_payment` booking state that holds the seats for a few minutes. Confirm the booking only when a payment provider (for example Razorpay or Stripe) reports success through a verified webhook. Release the seats automatically if the hold expires. The integer-cents money model and the transactional seat updates already support this.
-- **Frontend hosting.** Serve the built web app (for example on Vercel or behind the same reverse proxy).
 - Pagination for the events and bookings lists.
 - Refresh tokens and an httpOnly-cookie session instead of a token in localStorage.
 - Email confirmations for bookings and cancellations.
